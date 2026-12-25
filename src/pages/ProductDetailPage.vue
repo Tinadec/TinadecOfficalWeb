@@ -1,65 +1,57 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, ArrowRight, ArrowUpRight, Download } from '@lucide/vue'
+import { useI18n } from 'vue-i18n'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from '@lucide/vue'
 import CopyCommand from '@/components/CopyCommand.vue'
 import { adjacentProducts, productBySlug, productPath } from '@/data/products'
 
-const { t, tm } = useI18n()
+const { t, tm, locale } = useI18n()
 const route = useRoute()
+const mediaBase = import.meta.env.BASE_URL
 
-const product = computed(() => productBySlug(String(route.params.slug ?? '')))
+const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
+const product = computed(() => (slug.value ? productBySlug(slug.value) : undefined))
 const neighbors = computed(() => (product.value ? adjacentProducts(product.value) : {}))
 
 const highlights = computed(() => {
   if (!product.value) return []
-  const raw = tm(`${product.value.i18nKey}.highlights`) as { title: unknown; desc: unknown }[]
-  return Array.isArray(raw)
-    ? raw.map((item) => ({ title: String(item.title), desc: String(item.desc) }))
-    : []
+  const raw = tm(`${product.value.i18nKey}.highlights`)
+  return Array.isArray(raw) ? (raw as string[]) : []
 })
 
-const facts = computed(() => {
-  if (!product.value) return []
-  const k = product.value.i18nKey
-  return [
-    { label: t('productsPage.labels.version'), value: t(`${k}.version`) },
-    { label: t('productsPage.labels.license'), value: t(`${k}.license`) },
-    { label: t('productsPage.labels.stack'), value: t(`${k}.stack`) },
-    { label: t('productsPage.labels.contract'), value: t(`${k}.contract`) },
-  ]
+const screenshotSrc = computed(() => {
+  const s = product.value?.screenshot
+  if (!s) return ''
+  return `${mediaBase}${locale.value === 'en' ? s.en : s.zh}`
 })
 </script>
 
 <template>
-  <div v-if="product">
-    <section class="hero-atmosphere border-b-hairline pt-10 pb-14 sm:pt-14 sm:pb-16">
-      <div class="frame-width px-2 sm:px-6">
-        <div class="mb-6 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-          <router-link to="/products/" class="hover:text-[var(--text-primary)]">{{ t('nav.products') }}</router-link>
-          <span>/</span>
-          <span class="text-[var(--text-primary)]">{{ t(`${product.i18nKey}.name`) }}</span>
-        </div>
+  <div class="site-outer pt-14 pb-24 sm:pt-16">
+    <div class="site-container">
+      <div v-if="!product" class="max-w-lg py-20">
+        <p class="font-mono text-xs text-[var(--text-muted)]">404</p>
+        <h1 class="site-h1 mt-2 text-3xl">{{ t('productsPage.notFoundTitle') }}</h1>
+        <p class="mt-3 text-sm text-[var(--text-secondary)]">{{ t('productsPage.notFoundBody') }}</p>
+        <router-link to="/products/" class="btn-primary mt-7">
+          <ArrowLeft class="h-4 w-4" aria-hidden="true" />
+          <span>{{ t('common.backToProducts') }}</span>
+        </router-link>
+      </div>
 
-        <div class="flex flex-wrap items-start justify-between gap-6">
-          <div class="min-w-0 max-w-3xl">
-            <div class="flex items-center gap-3">
-              <span class="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
-                <component :is="product.icon" class="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span class="mono rounded-full border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-1 text-xs text-[var(--text-muted)]">
-                {{ product.category === 'platform' ? t('ecosystem.badgePlatform') : t('ecosystem.badgeWorkbench') }}
-              </span>
-            </div>
+      <template v-else>
+        <router-link to="/products/" class="btn-link">
+          <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{{ t('common.backToProducts') }}</span>
+        </router-link>
 
-            <h1 class="display-section mt-5 text-3xl sm:text-5xl">
+        <div class="mt-8 grid gap-12 lg:grid-cols-12">
+          <div class="lg:col-span-8">
+            <h1 class="site-h1 text-[clamp(2rem,4vw,3.1rem)]">
               {{ t(`${product.i18nKey}.name`) }}
             </h1>
-            <p class="mt-2 text-base font-medium text-[var(--text-secondary)]">
-              {{ t(`${product.i18nKey}.tagline`) }}
-            </p>
-            <p class="mt-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+            <p class="mt-4 text-base leading-relaxed text-[var(--text-secondary)]">
               {{ t(`${product.i18nKey}.lead`) }}
             </p>
 
@@ -68,115 +60,117 @@ const facts = computed(() => {
                 v-if="product.releaseUrl"
                 :href="product.releaseUrl"
                 target="_blank"
-                rel="noreferrer"
-                class="btn-primary inline-flex h-10 items-center gap-2 rounded-full bg-[var(--primary)] px-5 text-sm font-medium text-[var(--primary-foreground)] hover:opacity-90"
+                rel="noopener noreferrer"
+                class="btn-primary"
               >
-                <Download class="h-4 w-4" aria-hidden="true" />
-                <span>{{ t('ecosystem.releaseLink') }}</span>
+                <span>{{ t('common.releases') }}</span>
+                <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <a
+                v-if="product.liveUrl"
+                :href="product.liveUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                :class="product.releaseUrl ? 'btn-secondary' : 'btn-primary'"
+              >
+                <span>{{ t('common.openLive') }}</span>
+                <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <a
                 :href="product.repoUrl"
                 target="_blank"
-                rel="noreferrer"
-                class="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-5 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+                rel="noopener noreferrer"
+                :class="product.releaseUrl || product.liveUrl ? 'btn-secondary' : 'btn-primary'"
               >
-                <span>{{ t('ecosystem.repoLink') }}</span>
-                <ArrowUpRight class="h-4 w-4" aria-hidden="true" />
+                <span>{{ t('common.viewRepo') }}</span>
+                <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
+
+            <div v-if="screenshotSrc" class="capture-frame mt-10">
+              <img
+                :src="screenshotSrc"
+                :alt="t(product.screenshot!.altKey)"
+                class="block h-auto w-full"
+              />
+            </div>
+
+            <div class="mt-10 border-t border-[var(--border-muted)] pt-8">
+              <h2 class="text-sm font-medium text-[var(--text-primary)]">
+                {{ t('productsPage.highlightsTitle') }}
+              </h2>
+              <ul class="mt-4 divide-y divide-[var(--border-muted)]">
+                <li
+                  v-for="(item, idx) in highlights"
+                  :key="idx"
+                  class="flex items-baseline gap-4 py-3.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+                >
+                  <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">0{{ idx + 1 }}</span>
+                  <span>{{ item }}</span>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <div class="w-full min-w-0 max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-4">
-            <div class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {{ t('productsPage.labels.quickRun') }}
+          <aside class="lg:col-span-4">
+            <div class="surface-panel sticky top-20 p-6">
+              <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                {{ t('productsPage.metaTitle') }}
+              </h2>
+
+              <dl class="mt-5 space-y-4 text-sm">
+                <div>
+                  <dt class="text-xs text-[var(--text-muted)]">{{ t('common.license') }}</dt>
+                  <dd class="mt-1 font-mono text-xs text-[var(--text-primary)]">{{ t(`${product.i18nKey}.license`) }}</dd>
+                </div>
+                <div class="border-t border-[var(--border-muted)] pt-4">
+                  <dt class="text-xs text-[var(--text-muted)]">{{ t('common.stack') }}</dt>
+                  <dd class="mt-1 font-mono text-xs leading-relaxed text-[var(--text-primary)]">{{ t(`${product.i18nKey}.stack`) }}</dd>
+                </div>
+                <div class="border-t border-[var(--border-muted)] pt-4">
+                  <dt class="text-xs text-[var(--text-muted)]">{{ t('common.platforms') }}</dt>
+                  <dd class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-primary)]">
+                    <span v-for="plat in product.platforms" :key="plat">{{ plat }}</span>
+                  </dd>
+                </div>
+                <div class="border-t border-[var(--border-muted)] pt-4">
+                  <dt class="text-xs text-[var(--text-muted)]">{{ t('common.install') }}</dt>
+                  <dd class="mt-2">
+                    <CopyCommand :command="product.installCmd" compact class="w-full" />
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <CopyCommand :command="product.installCmd" />
-            <div class="mt-3 flex flex-wrap gap-1.5">
-              <span
-                v-for="plat in product.platforms"
-                :key="plat"
-                class="mono rounded-md border border-[var(--border-muted)] bg-[var(--bg-primary)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
-              >
-                {{ plat }}
-              </span>
-            </div>
-          </div>
+          </aside>
         </div>
 
-        <!-- Specs Grid -->
-        <dl class="mt-10 grid overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--border-default)] gap-[var(--hairline)] sm:grid-cols-2 lg:grid-cols-4">
-          <div v-for="fact in facts" :key="fact.label" class="min-w-0 bg-[var(--bg-secondary)] p-4 sm:p-5">
-            <dt class="mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {{ fact.label }}
-            </dt>
-            <dd class="mt-1.5 break-words text-sm font-medium text-[var(--text-primary)]">{{ fact.value }}</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-
-    <section class="py-16 sm:py-20">
-      <div class="frame-width px-2 sm:px-6">
-        <h2 class="display-section text-2xl sm:text-3xl">{{ t('productsPage.labels.highlights') }}</h2>
-        <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <li
-            v-for="cap in highlights"
-            :key="cap.title"
-            class="min-w-0 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-6"
-          >
-            <h3 class="text-[15px] font-semibold leading-snug">{{ cap.title }}</h3>
-            <p class="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">{{ cap.desc }}</p>
-          </li>
-        </ul>
-
-        <!-- Prev / Next -->
-        <div class="mt-14 grid gap-4 border-t-hairline pt-8 sm:grid-cols-2">
+        <div class="mt-14 grid gap-4 border-t border-[var(--border-muted)] pt-8 sm:grid-cols-2">
           <router-link
             v-if="neighbors.prev"
             :to="productPath(neighbors.prev)"
-            class="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-5 transition-colors hover:bg-[var(--surface-hover)]"
+            class="flex items-center gap-3 py-2 text-left text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
-            <ArrowLeft class="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+            <ArrowLeft class="h-4 w-4" aria-hidden="true" />
             <div>
-              <div class="text-[11px] text-[var(--text-muted)]">{{ t('productsPage.labels.prev') }}</div>
-              <div class="text-sm font-semibold">{{ t(`${neighbors.prev.i18nKey}.name`) }}</div>
+              <p class="font-mono text-[11px] text-[var(--text-muted)]">{{ t('common.prevProduct') }}</p>
+              <p class="text-sm font-medium">{{ t(`${neighbors.prev.i18nKey}.name`) }}</p>
             </div>
           </router-link>
-          <span v-else />
+          <div v-else />
 
           <router-link
             v-if="neighbors.next"
             :to="productPath(neighbors.next)"
-            class="flex items-center justify-end gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-5 text-right transition-colors hover:bg-[var(--surface-hover)]"
+            class="flex items-center justify-end gap-3 py-2 text-right text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
             <div>
-              <div class="text-[11px] text-[var(--text-muted)]">{{ t('productsPage.labels.next') }}</div>
-              <div class="text-sm font-semibold">{{ t(`${neighbors.next.i18nKey}.name`) }}</div>
+              <p class="font-mono text-[11px] text-[var(--text-muted)]">{{ t('common.nextProduct') }}</p>
+              <p class="text-sm font-medium">{{ t(`${neighbors.next.i18nKey}.name`) }}</p>
             </div>
-            <ArrowRight class="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+            <ArrowRight class="h-4 w-4" aria-hidden="true" />
           </router-link>
         </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- 404 Not Found -->
-  <div v-else class="frame-width px-4 py-24 text-center">
-    <h1 class="display-section text-3xl">{{ t('productsPage.notFoundTitle') }}</h1>
-    <p class="mt-3 text-sm text-[var(--text-secondary)]">{{ t('productsPage.notFoundDesc') }}</p>
-    <div class="mt-8 flex justify-center gap-3">
-      <router-link
-        to="/products/"
-        class="btn-primary rounded-full bg-[var(--primary)] px-5 py-2.5 text-sm font-medium text-[var(--primary-foreground)]"
-      >
-        {{ t('productsPage.backProducts') }}
-      </router-link>
-      <router-link
-        to="/"
-        class="rounded-full border border-[var(--border-default)] bg-[var(--bg-secondary)] px-5 py-2.5 text-sm font-medium"
-      >
-        {{ t('productsPage.backHome') }}
-      </router-link>
+      </template>
     </div>
   </div>
 </template>

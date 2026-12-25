@@ -1,32 +1,60 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ArchitectureTopology from '@/stages/ArchitectureTopology.vue'
-import HtmlInCanvasStage from '@/stages/HtmlInCanvasStage.vue'
-import QuickStartBand from '@/stages/QuickStartBand.vue'
+import ArchitectureDiagram from '@/components/ArchitectureDiagram.vue'
 
-const { t } = useI18n()
+const { t, tm } = useI18n()
+
+const deployCards = computed(() => {
+  const raw = tm('archPage.deployCards')
+  return Array.isArray(raw) ? (raw as Array<{ title: string; endpoint: string; body: string }>) : []
+})
+
+const principles = computed(() => {
+  const raw = tm('arch.principles')
+  return Array.isArray(raw) ? (raw as Array<{ title: string; body: string }>) : []
+})
 </script>
 
 <template>
-  <div>
-    <section class="hero-atmosphere border-b-hairline pt-14 pb-12 sm:pt-20 sm:pb-16">
-      <div class="frame-width px-2 sm:px-6">
-        <p class="mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--text-muted)]">
-          {{ t('architecture.eyebrow') }}
-        </p>
-        <h1 class="display-section mt-3 max-w-3xl text-3xl text-balance sm:text-5xl">
-          {{ t('architecture.title') }}
+  <div class="site-outer pt-16 pb-24 sm:pt-20">
+    <div class="site-container">
+      <div class="max-w-2xl">
+        <h1 class="site-h1 text-[clamp(2rem,4vw,3rem)]">
+          {{ t('archPage.title') }}
         </h1>
-        <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
-          {{ t('architecture.subtitle') }}
+        <p class="mt-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+          {{ t('archPage.subtitle') }}
         </p>
       </div>
-    </section>
 
-    <ArchitectureTopology />
+      <section class="mt-12">
+        <h2 class="mb-4 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+          {{ t('archPage.flowTitle') }}
+        </h2>
+        <ArchitectureDiagram />
+      </section>
 
-    <HtmlInCanvasStage />
+      <section class="site-section site-divider mt-16 !pb-0">
+        <h2 class="site-h2 text-2xl">{{ t('archPage.deployTitle') }}</h2>
+        <div class="mt-8 grid gap-8 md:grid-cols-3">
+          <div v-for="card in deployCards" :key="card.title" class="border-t border-[var(--border-default)] pt-5">
+            <p class="font-mono text-xs text-[var(--text-muted)]">{{ card.endpoint }}</p>
+            <h3 class="mt-2 text-base font-medium text-[var(--text-primary)]">{{ card.title }}</h3>
+            <p class="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">{{ card.body }}</p>
+          </div>
+        </div>
+      </section>
 
-    <QuickStartBand />
+      <section class="site-section site-divider mt-16 !pb-0">
+        <h2 class="site-h2 text-2xl">{{ t('arch.principlesTitle') }}</h2>
+        <div class="mt-8 grid gap-8 md:grid-cols-3">
+          <div v-for="p in principles" :key="p.title" class="border-t border-[var(--border-default)] pt-5">
+            <h3 class="text-base font-medium text-[var(--text-primary)]">{{ p.title }}</h3>
+            <p class="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">{{ p.body }}</p>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>

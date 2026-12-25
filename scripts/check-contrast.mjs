@@ -4,20 +4,23 @@
  */
 import { readFile } from 'node:fs/promises'
 
-const css = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8')
+const themeCss = await readFile(new URL('../vendor/denv-theme/src/tokens.css', import.meta.url), 'utf8')
+const appCss = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8')
+const css = `${themeCss}\n${appCss}`
 
-function block(selector) {
-  const start = css.indexOf(selector)
-  if (start < 0) throw new Error(`selector not found: ${selector}`)
-  const open = css.indexOf('{', start)
-  const close = css.indexOf('}', open)
-  const body = css.slice(open + 1, close)
+function parseVars(source, selectorRegex) {
   const vars = {}
-  for (const match of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) vars[match[1]] = match[2].trim()
+  for (const match of source.matchAll(selectorRegex)) {
+    const body = match[1]
+    for (const v of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) vars[v[1]] = v[2].trim()
+  }
   return vars
 }
 
-const layers = { light: block(':root {'), dark: block('.dark {') }
+const layers = {
+  light: parseVars(css, /:root\s*\{([^}]*)\}/g),
+  dark: parseVars(css, /(?:^|\s|,)(?::root)?\.dark\s*\{([^}]*)\}/gm),
+}
 
 function hex(value) {
   const m = /^#([0-9a-f]{6})$/i.exec(value)
@@ -45,7 +48,7 @@ const pairs = [
   ['secondary text', '--text-secondary', '--bg-primary', 4.5],
   ['muted text', '--text-muted', '--bg-primary', 4.5],
   ['brand text / links', '--text-brand', '--bg-primary', 4.5],
-  ['primary button label', '--primary-foreground', '--primary', 4.5],
+  ['primary button label', '--text-on-primary', '--bg-primary-button', 4.5],
   ['text on secondary', '--text-primary', '--bg-secondary', 4.5],
   ['secondary on card', '--text-secondary', '--bg-secondary', 4.5],
   ['muted on card', '--text-muted', '--bg-secondary', 4.5],

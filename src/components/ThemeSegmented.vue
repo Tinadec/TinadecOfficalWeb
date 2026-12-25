@@ -16,8 +16,8 @@ const { t } = useI18n()
 const { mode, setTheme } = useTheme()
 
 const options = computed(() => [
-  { value: 'light' as ThemeMode, label: t('theme.light'), icon: Sun },
   { value: 'dark' as ThemeMode, label: t('theme.dark'), icon: Moon },
+  { value: 'light' as ThemeMode, label: t('theme.light'), icon: Sun },
   { value: 'system' as ThemeMode, label: t('theme.system'), icon: Monitor },
 ])
 
@@ -35,7 +35,7 @@ const activeIndex = computed(() => {
   >
     <div
       aria-hidden="true"
-      class="spring-transition pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-[var(--bg-elevated)] shadow-xs ring-1 ring-[var(--border-default)]"
+      class="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-[var(--surface-active)] transition-transform duration-200 ease-out"
       :style="{
         width: compact ? '28px' : 'calc((100% - 4px) / 3)',
         transform: `translateX(${activeIndex * 100}%)`,

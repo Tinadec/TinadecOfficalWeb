@@ -30,7 +30,7 @@ function setLocale(value: string) {
   >
     <div
       aria-hidden="true"
-      class="spring-transition pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/2)] rounded-full bg-[var(--bg-elevated)] shadow-xs ring-1 ring-[var(--border-default)]"
+      class="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/2)] rounded-full bg-[var(--surface-active)] transition-transform duration-200 ease-out"
       :style="{ transform: `translateX(${activeIndex * 100}%)` }"
     />
     <button
@@ -39,7 +39,7 @@ function setLocale(value: string) {
       type="button"
       role="tab"
       :aria-selected="locale === opt.value"
-      class="relative z-10 h-7 w-12 rounded-full text-center text-xs font-medium transition-colors"
+      class="relative z-10 h-7 w-11 rounded-full text-center text-xs font-medium transition-colors"
       :class="
         locale === opt.value
           ? 'text-[var(--text-primary)]'

@@ -1,23 +1,41 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Tinadec 是一个开源多智能体协同工作台与运行时生态，包含跨平台桌面工作台 TinadecOffice、MIT 开源内核 TinadecCore、沙箱工具 TinadecTools、API 网关以及 TinaClass、TinadecBand。"
+      content="Tinadec 是一个多智能体工程软件家族：桌面工作台 TinadecOffice、团队协作平台 TinadecDenv、MIT 开源运行时 TinadecCore、整合 CLI 与终端界面的 TinadecTerminal 与跨端 UI 组件库 TinadecUI。"
     />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
-    <title>Tinadec · 多智能体协同工作台与开源运行时</title>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tinadec" />
+    <meta property="og:title" content="Tinadec 多智能体工程软件家族" />
+    <meta
+      property="og:description"
+      content="桌面工作台 TinadecOffice、团队协作平台 TinadecDenv、MIT 运行时 TinadecCore，以及终端、CLI 与跨端设计系统。"
+    />
+    <meta property="og:url" content="https://ai.lincube.top/" />
+    <meta property="og:image" content="https://ai.lincube.top/media/screenshots/office-workbench-zh.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tinadecoffice" />
+    <meta name="twitter:title" content="Tinadec 多智能体工程软件家族" />
+    <meta
+      name="twitter:description"
+      content="TinadecOffice  TinadecDenv  TinadecCore  TinadecTerminal  TinadecUI"
+    />
+    <meta name="twitter:image" content="https://ai.lincube.top/media/screenshots/office-workbench-zh.webp" />
+    <link rel="canonical" href="https://ai.lincube.top/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Tinadec 多智能体工程软件家族</title>
     <script>
       try {
-        var saved = localStorage.getItem('tinadec-theme') || 'system';
+        var saved = localStorage.getItem('tinadec-theme') || 'dark';
         var dark =
           saved === 'dark' ||
           (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
+        document.documentElement.classList.toggle('dark', dark);
       } catch (e) {}
     </script>
   </head>

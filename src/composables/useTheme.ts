@@ -4,8 +4,9 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 const STORAGE_KEY = 'tinadec-theme'
 
-const mode = ref<ThemeMode>('system')
-const systemDark = ref(false)
+// Dark-first brand lab default.
+const mode = ref<ThemeMode>('dark')
+const systemDark = ref(true)
 let initialized = false
 
 function applyDomTheme() {
@@ -31,7 +32,7 @@ export function initTheme() {
       mode.value = saved
     }
   } catch {
-    // Storage disabled; stay in system mode
+    // Storage disabled; stay in dark-first mode
   }
   applyDomTheme()
 }

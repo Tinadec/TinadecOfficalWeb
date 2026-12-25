@@ -5,3 +5,8 @@ dist/
 
 # Qoder Sites 部署描述符：该托管链路已废弃，不再入库
 *.qoder.site
+
+# Cloudflare CLI build output & generated types
+.cloudflare/
+.wrangler/
+.dev.vars*
