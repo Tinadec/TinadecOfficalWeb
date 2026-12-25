@@ -5,6 +5,8 @@ export default {
     productsDesc: '浏览 Tinadec 全部 5 款核心产品：TinadecOffice、TinadecDenv、TinadecCore、TinadecTerminal 与 TinadecUI。',
     archDesc: 'Tinadec 从客户端入口、统一节点总线、双层运行时到跨端 UI 的四层解耦架构。',
     downloadDesc: '下载 TinadecOffice 正式版与 Nightly 安装包，或前往 TinadecDenv 官网开始协作。',
+    termsDesc: 'Tinadec 与 Lincube 服务条款：涵盖 Lincube 统一账号、TinadecDenv 官方云与 TinadecOffice。',
+    privacyDesc: 'Tinadec 与 Lincube 隐私政策：说明账号、OAuth、Passkey、工作区数据与安全日志的处理方式。',
   },
   nav: {
     skip: '跳到主要内容',
@@ -12,6 +14,8 @@ export default {
     products: '产品',
     architecture: '架构',
     download: '下载',
+    terms: '服务条款',
+    privacy: '隐私政策',
     menu: '主导航',
     openMenu: '打开菜单',
     closeMenu: '关闭菜单',

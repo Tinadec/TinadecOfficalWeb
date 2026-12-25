@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import OiaicFooterBanner from '@/components/OiaicFooterBanner.vue'
 import ThemeSegmented from '@/components/ThemeSegmented.vue'
 import { COMMUNITY_LINKS, PRODUCTS, productPath } from '@/data/products'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const year = new Date().getFullYear()
+const legalPrefix = computed(() => (locale.value === 'en' ? '/en' : ''))
 </script>
 
 <template>
@@ -64,6 +66,8 @@ const year = new Date().getFullYear()
         <div class="mt-16 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-muted)] pt-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
           <div class="flex flex-wrap items-center gap-4">
             <span>© {{ year }} Tinadec</span>
+            <router-link :to="`${legalPrefix}/terms/`" class="transition-colors hover:text-[var(--text-primary)]">{{ t('nav.terms') }}</router-link>
+            <router-link :to="`${legalPrefix}/privacy/`" class="transition-colors hover:text-[var(--text-primary)]">{{ t('nav.privacy') }}</router-link>
             <span class="font-mono">ai.lincube.top</span>
           </div>
           <div class="flex items-center gap-3">

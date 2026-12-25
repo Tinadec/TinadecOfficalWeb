@@ -5,6 +5,8 @@ export default {
     productsDesc: 'Explore all 5 Tinadec products: TinadecOffice, TinadecDenv, TinadecCore, TinadecTerminal, and TinadecUI.',
     archDesc: 'Tinadec’s four-layer decoupled architecture spanning client surfaces, Node Bus v1, the dual-layer runtime, and shared UI primitives.',
     downloadDesc: 'Download TinadecOffice Stable and Nightly installers, or visit TinadecDenv to start collaborating.',
+    termsDesc: 'Terms of Service for Lincube Account, TinadecDenv Official Cloud, TinadecOffice, and Tinadec.',
+    privacyDesc: 'Privacy Policy explaining how Tinadec and Lincube handle account, OAuth, Passkey, workspace, and security data.',
   },
   nav: {
     skip: 'Skip to main content',
@@ -12,6 +14,8 @@ export default {
     products: 'Products',
     architecture: 'Architecture',
     download: 'Download',
+    terms: 'Terms',
+    privacy: 'Privacy',
     menu: 'Primary navigation',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',

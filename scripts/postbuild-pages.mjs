@@ -27,6 +27,7 @@ const routerSrc = readFileSync(path.join(root, 'src', 'router.ts'), 'utf8')
 const productsSrc = readFileSync(path.join(root, 'src', 'data', 'products.ts'), 'utf8')
 const zh = (await import(pathToFileURL(path.join(root, 'src/locales/zh-CN.ts')).href)).default
 const en = (await import(pathToFileURL(path.join(root, 'src/locales/en.ts')).href)).default
+const { LEGAL_DOCS } = await import(pathToFileURL(path.join(root, 'src/data/legal.ts')).href)
 
 const productEntries = [...productsSrc.matchAll(/key:\s*'([^']+)'[\s\S]*?slug:\s*'([^']+)'/g)].map(
   (m) => ({ key: m[1], slug: m[2] }),
@@ -187,18 +188,40 @@ function buildFallbackBody(page) {
   const highlights = page.product?.item?.highlights
     ? `<ul>${page.product.item.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>`
     : ''
-  const heading = page.product ? page.product.item.name : page.title.replace(/\s*—\s*Tinadec$/, '')
-  const lead = page.product ? page.product.item.lead : page.description
+  const heading = page.legalDoc
+    ? page.legalDoc.title
+    : page.product
+      ? page.product.item.name
+      : page.title.replace(/\s*—\s*Tinadec$/, '')
+  const lead = page.legalDoc
+    ? page.legalDoc.intro
+    : page.product
+      ? page.product.item.lead
+      : page.description
+  const legalHtml = page.legalDoc
+    ? `<p>${esc(page.legalDoc.updatedLabel)}: ${esc(page.legalDoc.effectiveDate)}</p>` +
+      page.legalDoc.sections
+        .map(
+          (sec) =>
+            `<section><h2>${esc(sec.heading)}</h2>${sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}${
+              sec.bullets?.length ? `<ul>${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''
+            }</section>`,
+        )
+        .join('')
+    : ''
   return `<main style="max-width:960px;margin:0 auto;padding:64px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.6">
       <h1>${esc(heading)}</h1>
       <p>${esc(lead)}</p>
       ${highlights}
+      ${legalHtml}
       <nav aria-label="Tinadec">
         <ul>
           <li><a href="${prefix}/">${esc(dict.nav.home)}</a></li>
           <li><a href="${prefix}/products/">${esc(dict.nav.products)}</a></li>
           <li><a href="${prefix}/architecture/">${esc(dict.nav.architecture)}</a></li>
           <li><a href="${prefix}/download/">${esc(dict.nav.download)}</a></li>
+          <li><a href="${prefix}/terms/">${esc(dict.nav.terms)}</a></li>
+          <li><a href="${prefix}/privacy/">${esc(dict.nav.privacy)}</a></li>
           <li><a href="https://denv.lincube.top/">TinadecDenv Cloud</a></li>
           <li><a href="https://oiaic.lincube.top/">OIAIC</a></li>
         </ul>
@@ -293,6 +316,8 @@ function buildLocalePages(lang) {
     ['/products/', { title: `${dict.nav.products} — Tinadec`, description: dict.meta.productsDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.products }],
     ['/architecture/', { title: `${dict.nav.architecture} — Tinadec`, description: dict.meta.archDesc, priority: '0.8', ogKey: 'architecture', breadcrumbName: dict.nav.architecture }],
     ['/download/', { title: `${dict.nav.download} — Tinadec`, description: dict.meta.downloadDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.download }],
+    ['/terms/', { title: `${dict.nav.terms} — Tinadec`, description: dict.meta.termsDesc, priority: '0.4', ogKey: 'office', breadcrumbName: dict.nav.terms, legalDoc: LEGAL_DOCS.terms[lang] }],
+    ['/privacy/', { title: `${dict.nav.privacy} — Tinadec`, description: dict.meta.privacyDesc, priority: '0.4', ogKey: 'office', breadcrumbName: dict.nav.privacy, legalDoc: LEGAL_DOCS.privacy[lang] }],
   ])
 
   const out = []
@@ -311,6 +336,7 @@ function buildLocalePages(lang) {
         priority: info.priority,
         ogImage: ogImageFor(info.ogKey, lang),
         breadcrumbName: info.breadcrumbName,
+        legalDoc: info.legalDoc,
       })
       continue
     }

@@ -33,6 +33,12 @@ export function applyDocumentTitle(route: RouteLocationNormalized) {
   } else if (route.name === 'download' || route.name === 'en-download') {
     title = `${t('nav.download')} — Tinadec`
     description = t('meta.downloadDesc')
+  } else if (route.name === 'terms' || route.name === 'en-terms') {
+    title = `${t('nav.terms')} — Tinadec`
+    description = t('meta.termsDesc')
+  } else if (route.name === 'privacy' || route.name === 'en-privacy') {
+    title = `${t('nav.privacy')} — Tinadec`
+    description = t('meta.privacyDesc')
   }
 
   document.title = title
