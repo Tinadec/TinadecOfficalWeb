@@ -1,6 +1,6 @@
 export default {
   meta: {
-    homeTitle: 'Tinadec  多智能体工程软件家族',
+    homeTitle: 'Tinadec — 多智能体工程软件家族',
     homeDesc: '桌面工作台 TinadecOffice、团队协作平台 TinadecDenv、MIT 开源运行时 TinadecCore，以及整合 CLI 与终端界面的 TinadecTerminal 与跨端组件库 TinadecUI。',
     productsDesc: '浏览 Tinadec 全部 5 款核心产品：TinadecOffice、TinadecDenv、TinadecCore、TinadecTerminal 与 TinadecUI。',
     archDesc: 'Tinadec 从客户端入口、统一节点总线、双层运行时到跨端 UI 的四层解耦架构。',

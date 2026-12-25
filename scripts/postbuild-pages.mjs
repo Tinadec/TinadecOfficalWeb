@@ -1,11 +1,12 @@
 /**
  * Post-build SEO & static-route generator for https://ai.lincube.top.
  *
- * Materialises one real index.html per application route with route-specific
- * <title>, <meta name="description">, <link rel="canonical">, Open Graph, and
- * Twitter card metadata so crawlers and social unfurlers read accurate metadata
- * even without executing JavaScript. Also writes 404.html, sitemap.xml, and
- * robots.txt.
+ * Materialises real index.html files for both zh-CN (canonical root) and en (/en/)
+ * routes with route-specific <title>, <meta name="description">, <link rel="canonical">,
+ * hreflang alternates, 1200x630 JPG Open Graph + Twitter cards, JSON-LD structured
+ * data (Organization, WebSite, SoftwareApplication, BreadcrumbList), and crawlable
+ * semantic fallback HTML inside <div id="app"> for non-JS crawlers.
+ * Also emits 404.html, bilingual sitemap.xml (xhtml:link alternates), and robots.txt.
  */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
@@ -25,14 +26,59 @@ const baseHtml = readFileSync(indexHtml, 'utf8')
 const routerSrc = readFileSync(path.join(root, 'src', 'router.ts'), 'utf8')
 const productsSrc = readFileSync(path.join(root, 'src', 'data', 'products.ts'), 'utf8')
 const zh = (await import(pathToFileURL(path.join(root, 'src/locales/zh-CN.ts')).href)).default
+const en = (await import(pathToFileURL(path.join(root, 'src/locales/en.ts')).href)).default
 
 const productEntries = [...productsSrc.matchAll(/key:\s*'([^']+)'[\s\S]*?slug:\s*'([^']+)'/g)].map(
   (m) => ({ key: m[1], slug: m[2] }),
 )
 if (!productEntries.length) throw new Error('no products found in src/data/products.ts')
 
-const routePaths = [...routerSrc.matchAll(/\bpath:\s*'([^']+)'/g)].map((m) => m[1])
-if (!routePaths.length) throw new Error('no routes found in src/router.ts')
+const repoMap = {
+  office: 'https://github.com/Tinadec/TinadecOffice',
+  denv: 'https://github.com/Tinadec/TinadecDenv',
+  core: 'https://github.com/Tinadec/TinadecCore',
+  terminal: 'https://github.com/Tinadec/TinadecTerminal',
+  ui: 'https://github.com/Tinadec/TinadecUI',
+}
+const osMap = {
+  office: 'Windows, macOS, Linux',
+  denv: 'Web, Windows, macOS, Linux',
+  core: '.NET 11, Windows, macOS, Linux',
+  terminal: 'Windows, macOS, Linux',
+  ui: 'Web, Windows, macOS, Linux',
+}
+const categoryMap = {
+  office: 'DeveloperApplication',
+  denv: 'BusinessApplication',
+  core: 'DeveloperApplication',
+  terminal: 'DeveloperApplication',
+  ui: 'DeveloperApplication',
+}
+
+function ogImageFor(key, lang) {
+  const sfx = lang === 'en' ? 'en' : 'zh'
+  switch (key) {
+    case 'office':
+      return `${ORIGIN}/media/og/og-office-${sfx}.jpg`
+    case 'denv':
+      return `${ORIGIN}/media/og/og-denv-${sfx}.jpg`
+    case 'core':
+      return `${ORIGIN}/media/og/og-core.jpg`
+    case 'terminal':
+      return `${ORIGIN}/media/og/og-terminal-${sfx}.jpg`
+    case 'ui':
+      return `${ORIGIN}/media/og/og-ui-${sfx}.jpg`
+    case 'architecture':
+      return `${ORIGIN}/media/og/og-architecture-${sfx}.jpg`
+    default:
+      return `${ORIGIN}/media/og/og-office-${sfx}.jpg`
+  }
+}
+
+const routePaths = [...new Set([...routerSrc.matchAll(/\bpath:\s*'([^']+)'/g)].map((m) => m[1]))].filter(
+  (p) => !p.includes('*') && !p.startsWith('/en/'),
+)
+if (!routePaths.length) throw new Error('no base routes found in src/router.ts')
 
 function esc(value) {
   return String(value)
@@ -42,135 +88,261 @@ function esc(value) {
     .replaceAll('>', '&gt;')
 }
 
-function injectMeta(html, { title, description, canonicalUrl, ogImage }) {
+function safeJsonLd(obj) {
+  return JSON.stringify(obj).replaceAll('<', '\\u003c')
+}
+
+function orgSchema() {
+  return {
+    '@type': 'Organization',
+    '@id': `${ORIGIN}/#organization`,
+    name: 'Tinadec',
+    url: `${ORIGIN}/`,
+    logo: `${ORIGIN}/tinadec-logo.png`,
+    sameAs: [
+      'https://github.com/Tinadec',
+      'https://denv.lincube.top/',
+      'https://oiaic.lincube.top/',
+      'https://x.com/tinadecoffice',
+      'https://discord.gg/EcKYQfbG72',
+    ],
+  }
+}
+
+function buildJsonLd(page) {
+  const graph = [
+    orgSchema(),
+    {
+      '@type': 'WebSite',
+      '@id': `${ORIGIN}/${page.lang === 'en' ? 'en/' : ''}#website`,
+      name: page.lang === 'en' ? 'Tinadec — Multi-Agent Engineering Software' : 'Tinadec — 多智能体工程软件家族',
+      url: page.lang === 'en' ? `${ORIGIN}/en/` : `${ORIGIN}/`,
+      inLanguage: page.lang === 'en' ? 'en' : 'zh-CN',
+      publisher: { '@id': `${ORIGIN}/#organization` },
+    },
+  ]
+
+  if (page.product) {
+    const { key, item, slug } = page.product
+    graph.push({
+      '@type': 'SoftwareApplication',
+      name: item.name,
+      applicationCategory: categoryMap[key] || 'DeveloperApplication',
+      operatingSystem: osMap[key] || 'Windows, macOS, Linux',
+      description: item.lead || item.tagline,
+      url: `${ORIGIN}${page.route}`,
+      screenshot: page.ogImage,
+      codeRepository: repoMap[key],
+      license: item.license,
+      publisher: { '@id': `${ORIGIN}/#organization` },
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    })
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tinadec', item: `${ORIGIN}${page.lang === 'en' ? '/en/' : '/'}` },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: page.lang === 'en' ? en.nav.products : zh.nav.products,
+          item: `${ORIGIN}${page.lang === 'en' ? '/en/products/' : '/products/'}`,
+        },
+        { '@type': 'ListItem', position: 3, name: item.name, item: `${ORIGIN}${page.route}` },
+      ],
+    })
+  } else if (page.baseRoute === '/') {
+    graph.push({
+      '@type': 'ItemList',
+      name: page.lang === 'en' ? 'Tinadec Product Suite' : 'Tinadec 核心产品家族',
+      itemListElement: productEntries.map((entry, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: (page.lang === 'en' ? en : zh).products.items[entry.key].name,
+        url: `${ORIGIN}${page.lang === 'en' ? '/en' : ''}/products/${entry.slug}/`,
+      })),
+    })
+  } else if (page.breadcrumbName) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tinadec', item: `${ORIGIN}${page.lang === 'en' ? '/en/' : '/'}` },
+        { '@type': 'ListItem', position: 2, name: page.breadcrumbName, item: `${ORIGIN}${page.route}` },
+      ],
+    })
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph }
+}
+
+function buildFallbackBody(page) {
+  const dict = page.lang === 'en' ? en : zh
+  const prefix = page.lang === 'en' ? '/en' : ''
+  const links = productEntries
+    .map((e) => `<li><a href="${prefix}/products/${e.slug}/">${esc(dict.products.items[e.key].name)}</a> — ${esc(dict.products.items[e.key].tagline)}</li>`)
+    .join('')
+  const highlights = page.product?.item?.highlights
+    ? `<ul>${page.product.item.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>`
+    : ''
+  const heading = page.product ? page.product.item.name : page.title.replace(/\s*—\s*Tinadec$/, '')
+  const lead = page.product ? page.product.item.lead : page.description
+  return `<main style="max-width:960px;margin:0 auto;padding:64px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.6">
+      <h1>${esc(heading)}</h1>
+      <p>${esc(lead)}</p>
+      ${highlights}
+      <nav aria-label="Tinadec">
+        <ul>
+          <li><a href="${prefix}/">${esc(dict.nav.home)}</a></li>
+          <li><a href="${prefix}/products/">${esc(dict.nav.products)}</a></li>
+          <li><a href="${prefix}/architecture/">${esc(dict.nav.architecture)}</a></li>
+          <li><a href="${prefix}/download/">${esc(dict.nav.download)}</a></li>
+          <li><a href="https://denv.lincube.top/">TinadecDenv Cloud</a></li>
+          <li><a href="https://oiaic.lincube.top/">OIAIC</a></li>
+        </ul>
+        <ul>${links}</ul>
+      </nav>
+    </main>`
+}
+
+function injectMeta(html, page) {
+  const canonicalUrl = `${ORIGIN}${page.route}`
+  const zhUrl = `${ORIGIN}${page.baseRoute}`
+  const enUrl = `${ORIGIN}${page.baseRoute === '/' ? '/en/' : `/en${page.baseRoute}`}`
+  const ogLocale = page.lang === 'en' ? 'en_US' : 'zh_CN'
+  const ogAltLocale = page.lang === 'en' ? 'zh_CN' : 'en_US'
+  const htmlLang = page.lang === 'en' ? 'en' : 'zh-CN'
+
+  const enKeywords = 'Tinadec, TinadecOffice, TinadecDenv, TinadecCore, TinadecTerminal, TinadecUI, multi-agent, AI agent, human-AI collaboration, .NET 11, desktop workbench, open-source agent runtime'
   let out = html
-  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
+  out = out.replace(/<html lang="[^"]*"/i, `<html lang="${htmlLang}"`)
+  out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(page.title)}</title>`)
   out = out.replace(
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="description" content="${esc(description)}" />`,
+    `<meta name="description" content="${esc(page.description)}" />`,
   )
+  if (page.lang === 'en') {
+    out = out.replace(
+      /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="keywords" content="${esc(enKeywords)}" />`,
+    )
+  }
   out = out.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${esc(canonicalUrl)}" />`,
+    `<link rel="canonical" href="${esc(canonicalUrl)}" />\n    <link rel="alternate" hreflang="zh-CN" href="${esc(zhUrl)}" />\n    <link rel="alternate" hreflang="en" href="${esc(enUrl)}" />\n    <link rel="alternate" hreflang="x-default" href="${esc(zhUrl)}" />`,
+  )
+  out = out.replace(
+    /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:locale" content="${ogLocale}" />`,
+  )
+  out = out.replace(
+    /<meta\s+property="og:locale:alternate"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:locale:alternate" content="${ogAltLocale}" />`,
   )
   out = out.replace(
     /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:title" content="${esc(title)}" />`,
+    `<meta property="og:title" content="${esc(page.title)}" />`,
   )
   out = out.replace(
     /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta property="og:description" content="${esc(description)}" />`,
+    `<meta property="og:description" content="${esc(page.description)}" />`,
   )
   out = out.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:url" content="${esc(canonicalUrl)}" />`,
   )
   out = out.replace(
+    /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image" content="${esc(page.ogImage)}" />`,
+  )
+  out = out.replace(
+    /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image:alt" content="${esc(page.title)}" />`,
+  )
+  out = out.replace(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:title" content="${esc(title)}" />`,
+    `<meta name="twitter:title" content="${esc(page.title)}" />`,
   )
   out = out.replace(
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
-    `<meta name="twitter:description" content="${esc(description)}" />`,
+    `<meta name="twitter:description" content="${esc(page.description)}" />`,
   )
-  if (ogImage) {
-    out = out.replace(
-      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
-      `<meta property="og:image" content="${esc(ogImage)}" />`,
-    )
-    out = out.replace(
-      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
-      `<meta name="twitter:image" content="${esc(ogImage)}" />`,
-    )
+  out = out.replace(
+    /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image" content="${esc(page.ogImage)}" />`,
+  )
+
+  const jsonLd = `    <script type="application/ld+json">${safeJsonLd(buildJsonLd(page))}</script>\n  </head>`
+  out = out.replace(/<\/head>/i, jsonLd)
+
+  // Semantic fallback inside #app so non-JS crawlers (Baidu, curl, AI search) read full copy & links.
+  out = out.replace(
+    /<div id="app"><\/div>/i,
+    `<div id="app">${buildFallbackBody(page)}</div>`,
+  )
+  return out
+}
+
+function buildLocalePages(lang) {
+  const dict = lang === 'en' ? en : zh
+  const prefix = lang === 'en' ? '/en' : ''
+  const staticMeta = new Map([
+    ['/', { title: dict.meta.homeTitle, description: dict.meta.homeDesc, priority: '1.0', ogKey: 'office' }],
+    ['/products/', { title: `${dict.nav.products} — Tinadec`, description: dict.meta.productsDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.products }],
+    ['/architecture/', { title: `${dict.nav.architecture} — Tinadec`, description: dict.meta.archDesc, priority: '0.8', ogKey: 'architecture', breadcrumbName: dict.nav.architecture }],
+    ['/download/', { title: `${dict.nav.download} — Tinadec`, description: dict.meta.downloadDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.download }],
+  ])
+
+  const out = []
+  for (const baseRoute of routePaths) {
+    const params = [...new Set([...baseRoute.matchAll(/:([^/]+)/g)].map((m) => m[1]))]
+    if (!params.length) {
+      const info = staticMeta.get(baseRoute)
+      if (!info) throw new Error(`missing SEO metadata for route "${baseRoute}"`)
+      const route = baseRoute === '/' ? (prefix ? `${prefix}/` : '/') : `${prefix}${baseRoute}`
+      out.push({
+        lang,
+        baseRoute,
+        route,
+        title: info.title,
+        description: info.description,
+        priority: info.priority,
+        ogImage: ogImageFor(info.ogKey, lang),
+        breadcrumbName: info.breadcrumbName,
+      })
+      continue
+    }
+    if (params.length === 1 && params[0] === 'slug') {
+      for (const entry of productEntries) {
+        const item = dict.products.items[entry.key]
+        if (!item) throw new Error(`missing ${lang} product item "${entry.key}"`)
+        const filledBase = baseRoute.replace(/:slug/g, entry.slug)
+        out.push({
+          lang,
+          baseRoute: filledBase,
+          route: `${prefix}${filledBase}`,
+          title: `${item.name} — Tinadec`,
+          description: `${item.tagline} — ${item.stack}`,
+          priority: entry.key === 'denv' || entry.key === 'office' ? '0.9' : '0.8',
+          ogImage: ogImageFor(entry.key, lang),
+          product: { key: entry.key, slug: entry.slug, item },
+        })
+      }
+      continue
+    }
+    throw new Error(`route "${baseRoute}" uses unsupported params [${params.join(', ')}]`)
   }
   return out
 }
 
-const staticMeta = new Map([
-  [
-    '/',
-    {
-      title: zh.meta.homeTitle,
-      description: zh.meta.homeDesc,
-      priority: '1.0',
-      ogImage: `${ORIGIN}/media/screenshots/office-workbench-zh.webp`,
-    },
-  ],
-  [
-    '/products/',
-    {
-      title: `${zh.nav.products} Tinadec`,
-      description: zh.meta.productsDesc,
-      priority: '0.9',
-      ogImage: `${ORIGIN}/media/screenshots/office-workbench-zh.webp`,
-    },
-  ],
-  [
-    '/architecture/',
-    {
-      title: `${zh.nav.architecture} Tinadec`,
-      description: zh.meta.archDesc,
-      priority: '0.8',
-      ogImage: `${ORIGIN}/media/screenshots/office-spatial-zh.webp`,
-    },
-  ],
-  [
-    '/download/',
-    {
-      title: `${zh.nav.download} Tinadec`,
-      description: zh.meta.downloadDesc,
-      priority: '0.9',
-      ogImage: `${ORIGIN}/media/screenshots/office-workbench-zh.webp`,
-    },
-  ],
-])
+const zhPages = buildLocalePages('zh-CN')
+const enPages = buildLocalePages('en')
+const allPages = [...zhPages, ...enPages]
 
-const pages = []
-for (const route of routePaths) {
-  if (route.includes('*')) continue
-  if (route === '/') {
-    pages.push({ route: '/', ...staticMeta.get('/') })
-    continue
-  }
-  const params = [...new Set([...route.matchAll(/:([^/]+)/g)].map((m) => m[1]))]
-  if (!params.length) {
-    const info = staticMeta.get(route)
-    if (!info) throw new Error(`missing SEO metadata for route "${route}"`)
-    pages.push({ route, ...info })
-    continue
-  }
-  if (params.length === 1 && params[0] === 'slug') {
-    for (const entry of productEntries) {
-      const item = zh.products.items[entry.key]
-      if (!item) throw new Error(`missing zh-CN product item "${entry.key}"`)
-      const ogImage =
-        entry.key === 'denv'
-          ? `${ORIGIN}/media/screenshots/denv-chat-zh.webp`
-          : entry.key === 'office'
-            ? `${ORIGIN}/media/screenshots/office-workbench-zh.webp`
-            : `${ORIGIN}/media/screenshots/denv-chat-zh.webp`
-      pages.push({
-        route: route.replace(/:slug/g, entry.slug),
-        title: `${item.name} Tinadec`,
-        description: `${item.tagline} — ${item.stack}`,
-        priority: entry.key === 'denv' || entry.key === 'office' ? '0.9' : '0.7',
-        ogImage,
-      })
-    }
-    continue
-  }
-  throw new Error(`route "${route}" uses unsupported params [${params.join(', ')}]`)
-}
-
-// Update root index.html + emit each sub-route index.html
-for (const page of pages) {
-  const canonicalUrl = `${ORIGIN}${page.route}`
-  const html = injectMeta(baseHtml, {
-    title: page.title,
-    description: page.description,
-    canonicalUrl,
-    ogImage: page.ogImage,
-  })
+for (const page of allPages) {
+  const html = injectMeta(baseHtml, page)
   if (page.route === '/') {
     writeFileSync(indexHtml, html, 'utf8')
   } else {
@@ -180,27 +352,30 @@ for (const page of pages) {
   }
 }
 
-// Keep SPA fallback 404.html
 copyFileSync(indexHtml, path.join(dist, '404.html'))
 
-// Emit sitemap.xml
 const lastmod = new Date().toISOString().slice(0, 10)
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages
-  .map(
-    (p) => `  <url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${allPages
+  .map((p) => {
+    const zhUrl = `${ORIGIN}${p.baseRoute}`
+    const enUrl = `${ORIGIN}${p.baseRoute === '/' ? '/en/' : `/en${p.baseRoute}`}`
+    return `  <url>
     <loc>${ORIGIN}${p.route}</loc>
     <lastmod>${lastmod}</lastmod>
     <priority>${p.priority}</priority>
-  </url>`,
-  )
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="${zhUrl}" />
+    <xhtml:link rel="alternate" hreflang="en" href="${enUrl}" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="${zhUrl}" />
+  </url>`
+  })
   .join('\n')}
 </urlset>
 `
 writeFileSync(path.join(dist, 'sitemap.xml'), sitemap, 'utf8')
 
-// Emit robots.txt
 const robots = `User-agent: *
 Allow: /
 
@@ -208,5 +383,5 @@ Sitemap: ${ORIGIN}/sitemap.xml
 `
 writeFileSync(path.join(dist, 'robots.txt'), robots, 'utf8')
 
-console.log(`generated ${pages.length} SEO route pages + 404.html + sitemap.xml + robots.txt`)
-for (const p of pages) console.log(`  ${p.route}  ->  ${p.title}`)
+console.log(`generated ${allPages.length} bilingual SEO route pages (${zhPages.length} zh-CN + ${enPages.length} en) + 404.html + sitemap.xml + robots.txt`)
+for (const p of allPages) console.log(`  ${p.route}  ->  ${p.title}`)

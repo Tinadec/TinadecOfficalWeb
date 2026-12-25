@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { applyDocumentTitle } from '@/documentTitle'
+import i18n from '@/i18n'
 
 const router = createRouter({
   // BASE_URL mirrors the build-time base, so the router strips the hosting
@@ -16,8 +17,19 @@ const router = createRouter({
     { path: '/products/:slug/', name: 'product-detail', component: () => import('@/pages/ProductDetailPage.vue') },
     { path: '/architecture/', name: 'architecture', component: () => import('@/pages/ArchitecturePage.vue') },
     { path: '/download/', name: 'download', component: () => import('@/pages/DownloadPage.vue') },
+    { path: '/en/', name: 'en-home', meta: { locale: 'en' }, component: () => import('@/pages/HomePage.vue') },
+    { path: '/en/products/', name: 'en-products', meta: { locale: 'en' }, component: () => import('@/pages/ProductsPage.vue') },
+    { path: '/en/products/:slug/', name: 'en-product-detail', meta: { locale: 'en' }, component: () => import('@/pages/ProductDetailPage.vue') },
+    { path: '/en/architecture/', name: 'en-architecture', meta: { locale: 'en' }, component: () => import('@/pages/ArchitecturePage.vue') },
+    { path: '/en/download/', name: 'en-download', meta: { locale: 'en' }, component: () => import('@/pages/DownloadPage.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/ProductDetailPage.vue') },
   ],
+})
+
+router.beforeEach((to) => {
+  if (to.meta?.locale === 'en') {
+    i18n.global.locale.value = 'en'
+  }
 })
 
 router.afterEach((to) => applyDocumentTitle(to))

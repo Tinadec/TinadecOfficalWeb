@@ -1,6 +1,6 @@
 export default {
   meta: {
-    homeTitle: 'Tinadec  Multi-Agent Engineering Software',
+    homeTitle: 'Tinadec — Multi-Agent Engineering Software',
     homeDesc: 'Desktop workbench TinadecOffice, team collaboration platform TinadecDenv, MIT runtime TinadecCore, unified TinadecTerminal (absorbing CLI), and TinadecUI.',
     productsDesc: 'Explore all 5 Tinadec products: TinadecOffice, TinadecDenv, TinadecCore, TinadecTerminal, and TinadecUI.',
     archDesc: 'Tinadec’s four-layer decoupled architecture spanning client surfaces, Node Bus v1, the dual-layer runtime, and shared UI primitives.',

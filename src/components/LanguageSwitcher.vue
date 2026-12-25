@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 
 const { locale, t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 const options = computed(() => [
   { value: 'zh-CN', label: t('nav.langChina') },
@@ -19,6 +22,15 @@ function setLocale(value: string) {
     // ignore
   }
   document.documentElement.lang = value === 'zh-CN' ? 'zh-CN' : 'en'
+
+  const path = route.path
+  if (value === 'en' && !path.startsWith('/en/')) {
+    const next = path === '/' ? '/en/' : `/en${path.startsWith('/') ? path : `/${path}`}`
+    router.replace({ path: next, hash: route.hash, query: route.query })
+  } else if (value === 'zh-CN' && path.startsWith('/en/')) {
+    const next = path.slice(3) || '/'
+    router.replace({ path: next, hash: route.hash, query: route.query })
+  }
 }
 </script>
 
