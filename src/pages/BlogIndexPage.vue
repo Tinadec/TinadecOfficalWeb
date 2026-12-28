@@ -134,14 +134,16 @@ function clearFilters() {
               <h3 class="mt-3 text-[17px] font-medium leading-snug tracking-tight text-[var(--text-primary)] group-hover:opacity-85">
                 {{ post.title }}
               </h3>
-              <p class="mt-2 line-clamp-2 flex-1 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+              <p class="mt-2 line-clamp-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
                 {{ post.description }}
               </p>
-              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-card)] pt-3.5 text-[12.5px]">
-                <span class="text-[var(--text-muted)]">{{ post.author || 'Tinadec' }}</span>
-                <span class="font-medium text-[var(--text-primary)] transition-transform duration-150 group-hover:translate-x-0.5">
-                  {{ t('blog.readArticle') }} →
-                </span>
+              <div class="mt-auto pt-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-card)] pt-3.5 text-[12.5px]">
+                  <span class="text-[var(--text-muted)]">{{ post.author || 'Tinadec' }}</span>
+                  <span class="font-medium text-[var(--text-primary)] transition-transform duration-150 group-hover:translate-x-0.5">
+                    {{ t('blog.readArticle') }} →
+                  </span>
+                </div>
               </div>
             </div>
           </router-link>
