@@ -41,7 +41,7 @@ const groups = computed(() => {
               :key="product.key"
               class="grid gap-6 py-8 lg:grid-cols-12"
             >
-              <div class="lg:col-span-4">
+              <div class="min-w-0 lg:col-span-4">
                 <h3 class="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
                   {{ t(`${product.i18nKey}.name`) }}
                 </h3>
@@ -53,12 +53,12 @@ const groups = computed(() => {
                 </p>
               </div>
 
-              <div class="lg:col-span-8">
+              <div class="min-w-0 lg:col-span-8">
                 <p class="text-sm leading-relaxed text-[var(--text-secondary)]">
                   {{ t(`${product.i18nKey}.lead`) }}
                 </p>
 
-                <div class="mt-4 max-w-xl">
+                <div class="mt-4 max-w-xl overflow-hidden">
                   <CopyCommand :command="product.installCmd" compact class="w-full" />
                 </div>
 

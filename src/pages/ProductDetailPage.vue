@@ -46,8 +46,8 @@ const screenshotSrc = computed(() => {
           <span>{{ t('common.backToProducts') }}</span>
         </router-link>
 
-        <div class="mt-8 grid gap-12 lg:grid-cols-12">
-          <div class="lg:col-span-8">
+        <div class="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div class="min-w-0 lg:col-span-8">
             <h1 class="site-h1 text-[clamp(2rem,4vw,3.1rem)]">
               {{ t(`${product.i18nKey}.name`) }}
             </h1>
@@ -112,8 +112,8 @@ const screenshotSrc = computed(() => {
             </div>
           </div>
 
-          <aside class="lg:col-span-4">
-            <div class="surface-panel sticky top-20 p-6">
+          <aside class="min-w-0 lg:col-span-4">
+            <div class="surface-panel sticky top-20 p-5 sm:p-6">
               <h2 class="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
                 {{ t('productsPage.metaTitle') }}
               </h2>

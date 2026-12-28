@@ -35,7 +35,7 @@ const denvTab = ref<DenvTab>('room')
 <template>
   <div>
     <!-- Main Hero: tight gap below fixed navbar, Tinadec's own voice + subtitle -->
-    <section class="site-outer pt-9 pb-16 sm:pt-11 sm:pb-20">
+    <section class="site-outer pt-6 pb-12 sm:pt-11 sm:pb-20">
       <div class="site-container">
         <div class="max-w-2xl">
           <h1 class="site-h1 text-[clamp(1.75rem,3vw,2.35rem)] text-[var(--text-primary)]">
@@ -74,22 +74,22 @@ const denvTab = ref<DenvTab>('room')
     <section class="site-outer cursor-band">
       <div class="site-container">
         <div class="cursor-band-card grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div class="lg:col-span-4 lg:px-5">
+          <div class="min-w-0 lg:col-span-4 lg:px-5">
             <h2 class="cursor-band-title">{{ t('cursor.band1.title') }}</h2>
             <p class="cursor-band-body mt-2">{{ t('cursor.band1.body') }}</p>
-            <router-link to="/products/tinadec-office/" class="cursor-link mt-6">
+            <router-link to="/products/tinadec-office/" class="cursor-link mt-5">
               <span>{{ t('cursor.band1.cta') }}</span>
               <ArrowRight class="h-4 w-4" aria-hidden="true" />
             </router-link>
           </div>
 
-          <div class="cursor-pad lg:col-span-8">
-            <div class="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">
+          <div class="cursor-pad min-w-0 lg:col-span-8">
+            <div class="mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap" role="tablist">
               <button
                 type="button"
                 role="tab"
                 :aria-selected="officeTab === 'spatial'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="officeTab === 'spatial' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="officeTab = 'spatial'"
               >
@@ -99,7 +99,7 @@ const denvTab = ref<DenvTab>('room')
                 type="button"
                 role="tab"
                 :aria-selected="officeTab === 'dashboard'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="officeTab === 'dashboard' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="officeTab = 'dashboard'"
               >
@@ -109,7 +109,7 @@ const denvTab = ref<DenvTab>('room')
                 type="button"
                 role="tab"
                 :aria-selected="officeTab === 'board'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="officeTab === 'board' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="officeTab = 'board'"
               >
@@ -132,13 +132,13 @@ const denvTab = ref<DenvTab>('room')
     <section class="site-outer cursor-band">
       <div class="site-container">
         <div class="cursor-band-card grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div class="cursor-pad order-2 lg:order-1 lg:col-span-8">
-            <div class="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">
+          <div class="cursor-pad order-2 min-w-0 lg:order-1 lg:col-span-8">
+            <div class="mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap" role="tablist">
               <button
                 type="button"
                 role="tab"
                 :aria-selected="partnerTab === 'desk'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="partnerTab === 'desk' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="partnerTab = 'desk'"
               >
@@ -148,7 +148,7 @@ const denvTab = ref<DenvTab>('room')
                 type="button"
                 role="tab"
                 :aria-selected="partnerTab === 'pets'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="partnerTab === 'pets' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="partnerTab = 'pets'"
               >
@@ -164,7 +164,7 @@ const denvTab = ref<DenvTab>('room')
             </div>
           </div>
 
-          <div class="order-1 lg:order-2 lg:col-span-4 lg:px-5">
+          <div class="order-1 min-w-0 lg:order-2 lg:col-span-4 lg:px-5">
             <h2 class="cursor-band-title">{{ t('cursor.band4.title') }}</h2>
             <p class="cursor-band-body mt-2">{{ t('cursor.band4.body') }}</p>
             <router-link to="/products/tinadec-office/" class="cursor-link mt-6">
@@ -180,7 +180,7 @@ const denvTab = ref<DenvTab>('room')
     <section class="site-outer cursor-band">
       <div class="site-container">
         <div class="cursor-band-card grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div class="lg:col-span-4 lg:px-5">
+          <div class="min-w-0 lg:col-span-4 lg:px-5">
             <h2 class="cursor-band-title">{{ t('cursor.band2.title') }}</h2>
             <p class="cursor-band-body mt-2">{{ t('cursor.band2.body') }}</p>
             <div class="mt-6 flex flex-wrap items-center gap-5">
@@ -196,12 +196,12 @@ const denvTab = ref<DenvTab>('room')
           </div>
 
           <div class="cursor-pad min-w-0 lg:col-span-8">
-            <div class="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">
+            <div class="mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap" role="tablist">
               <button
                 type="button"
                 role="tab"
                 :aria-selected="denvTab === 'room'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="denvTab === 'room' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="denvTab = 'room'"
               >
@@ -211,7 +211,7 @@ const denvTab = ref<DenvTab>('room')
                 type="button"
                 role="tab"
                 :aria-selected="denvTab === 'nodes'"
-                class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+                class="min-h-[34px] shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
                 :class="denvTab === 'nodes' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="denvTab = 'nodes'"
               >
@@ -245,7 +245,7 @@ const denvTab = ref<DenvTab>('room')
             </div>
           </div>
 
-          <div class="order-1 lg:order-2 lg:col-span-4 lg:px-5">
+          <div class="order-1 min-w-0 lg:order-2 lg:col-span-4 lg:px-5">
             <h2 class="cursor-band-title">{{ t('cursor.band3.title') }}</h2>
             <p class="cursor-band-body mt-2">{{ t('cursor.band3.body') }}</p>
             <router-link to="/products/tinadec-terminal/" class="cursor-link mt-6">

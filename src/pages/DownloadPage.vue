@@ -212,9 +212,9 @@ onMounted(() => {
       </div>
 
       <!-- Primary Download: TinadecOffice (live GitHub Releases: Stable & Nightly) -->
-      <section class="surface-panel mt-10 p-6 sm:p-8">
+      <section class="surface-panel mt-8 p-4 sm:mt-10 sm:p-8">
         <div class="flex flex-col gap-5 border-b border-[var(--border-muted)] pb-6 md:flex-row md:items-end md:justify-between">
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
               <Monitor class="h-4 w-4" aria-hidden="true" />
               <span>{{ t('downloadPage.officeCard.badge') }}</span>
@@ -228,12 +228,12 @@ onMounted(() => {
           </div>
 
           <!-- Stable / Nightly channel toggle -->
-          <div class="inline-flex shrink-0 items-center rounded-full border border-[var(--border-default)] bg-[var(--pad-bg)] p-1" role="tablist">
+          <div class="inline-flex max-w-full shrink-0 items-center overflow-x-auto rounded-full border border-[var(--border-default)] bg-[var(--pad-bg)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
             <button
               type="button"
               role="tab"
               :aria-selected="channel === 'stable'"
-              class="rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+              class="min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:px-4"
               :class="channel === 'stable' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
               @click="channel = 'stable'"
             >
@@ -244,7 +244,7 @@ onMounted(() => {
               type="button"
               role="tab"
               :aria-selected="channel === 'nightly'"
-              class="rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+              class="min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors sm:px-4"
               :class="channel === 'nightly' ? 'bg-[var(--bg-primary-button)] text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
               @click="channel = 'nightly'"
             >
@@ -315,11 +315,11 @@ onMounted(() => {
             </a>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--text-secondary)]">
+          <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--text-secondary)]">
             <a
               v-if="checksumAsset"
               :href="checksumAsset.browser_download_url"
-              class="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
+              class="inline-flex min-h-[32px] items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
               <ShieldCheck class="h-3.5 w-3.5" aria-hidden="true" />
               <span>SHA256SUMS</span>
@@ -328,7 +328,7 @@ onMounted(() => {
               :href="activeRelease.html_url"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]"
+              class="inline-flex min-h-[32px] items-center gap-1 transition-colors hover:text-[var(--text-primary)]"
             >
               <span>{{ t('downloadPage.releaseNotes') }}</span>
               <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -337,7 +337,7 @@ onMounted(() => {
               :href="COMMUNITY_LINKS.officeReleases"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]"
+              class="inline-flex min-h-[32px] items-center gap-1 transition-colors hover:text-[var(--text-primary)]"
             >
               <span>{{ t('downloadPage.allVersions') }}</span>
               <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -347,7 +347,7 @@ onMounted(() => {
       </section>
 
       <!-- Secondary Entry: TinadecDenv (direct redirect to Denv official website) -->
-      <section class="surface-panel mt-6 flex flex-col gap-5 p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+      <section class="surface-panel mt-6 flex flex-col gap-5 p-4 sm:p-8 md:flex-row md:items-center md:justify-between">
         <div class="max-w-xl">
           <p class="text-xs text-[var(--text-muted)]">{{ t('downloadPage.denvCard.badge') }}</p>
           <h2 class="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">

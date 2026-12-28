@@ -18,11 +18,11 @@ const otherPath = computed(() => {
 </script>
 
 <template>
-  <div class="site-outer pt-16 pb-24 sm:pt-20">
+  <div class="site-outer pt-10 pb-20 sm:pt-20 sm:pb-24">
     <div class="site-container">
-      <div class="grid gap-12 lg:grid-cols-12">
+      <div class="grid gap-10 lg:grid-cols-12 lg:gap-12">
         <!-- Left sticky outline -->
-        <aside class="lg:col-span-3">
+        <aside class="order-2 min-w-0 lg:order-1 lg:col-span-3">
           <div class="lg:sticky lg:top-24">
             <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
               {{ doc.updatedLabel }} · {{ doc.effectiveDate }}
@@ -46,7 +46,7 @@ const otherPath = computed(() => {
         </aside>
 
         <!-- Main content -->
-        <article class="max-w-3xl lg:col-span-9">
+        <article class="order-1 min-w-0 max-w-3xl lg:order-2 lg:col-span-9">
           <h1 class="site-h1 text-[clamp(2rem,4vw,2.75rem)]">{{ doc.title }}</h1>
           <p class="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)]">
             {{ doc.subtitle }}

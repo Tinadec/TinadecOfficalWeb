@@ -106,7 +106,7 @@ function clearFilters() {
 </script>
 
 <template>
-  <div class="site-outer pt-16 pb-24 sm:pt-20">
+  <div class="site-outer pt-8 pb-20 sm:pt-20 sm:pb-24">
     <div class="site-container">
       <!-- Blog Hero Banner -->
       <header class="relative overflow-hidden rounded-[8px] border border-[var(--border-muted)] bg-[#09090b]">
@@ -118,10 +118,10 @@ function clearFilters() {
         />
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/80 to-[#09090b]/35"
+          class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090b]/95 via-[#09090b]/82 to-[#09090b]/35"
         />
-        <div class="relative z-10 flex min-h-[260px] flex-col justify-between gap-8 p-7 sm:min-h-[320px] sm:p-11 lg:flex-row lg:items-end">
-          <div class="max-w-2xl">
+        <div class="relative z-10 flex min-h-[220px] flex-col justify-between gap-7 p-5 sm:min-h-[320px] sm:p-11 lg:flex-row lg:items-end lg:gap-8">
+          <div class="min-w-0 max-w-2xl">
             <div class="flex flex-wrap items-center gap-3">
               <router-link
                 v-if="activeCategoryKey"
@@ -139,25 +139,25 @@ function clearFilters() {
               </span>
             </div>
 
-            <h1 class="mt-5 font-sans text-[clamp(2.25rem,4.6vw,3.4rem)] font-medium leading-[1.08] tracking-[-0.03em] text-zinc-50">
+            <h1 class="mt-4 font-sans text-[clamp(1.85rem,7vw,3.4rem)] font-medium leading-[1.08] tracking-[-0.03em] text-zinc-50 sm:mt-5">
               {{ heroTitle }}
             </h1>
-            <p class="mt-3.5 max-w-xl text-[15.5px] leading-relaxed text-zinc-300">
+            <p class="mt-3 max-w-xl text-[14.5px] leading-relaxed text-zinc-300 sm:mt-3.5 sm:text-[15.5px]">
               {{ heroSubtitle }}
             </p>
 
-            <div class="mt-6 flex flex-wrap items-center gap-3">
+            <div class="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
               <router-link
                 v-if="!activeCategoryKey && leadFeatured"
                 :to="blogPostPath(lang, leadFeatured.slug)"
-                class="inline-flex h-10 items-center gap-2 rounded-full bg-zinc-50 px-5 text-[13.5px] font-medium text-zinc-950 transition-colors hover:bg-zinc-200"
+                class="inline-flex h-11 items-center gap-2 rounded-full bg-zinc-50 px-5 text-[13.5px] font-medium text-zinc-950 transition-colors hover:bg-zinc-200 sm:h-10"
               >
                 {{ t('blog.latestFeatured') }}
                 <ArrowRight class="h-3.5 w-3.5" aria-hidden="true" />
               </router-link>
               <a
                 :href="blogRssPath(lang)"
-                class="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 text-[13px] font-medium text-zinc-100 backdrop-blur-sm transition-colors hover:bg-white/12"
+                class="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 text-[13px] font-medium text-zinc-100 backdrop-blur-sm transition-colors hover:bg-white/12 sm:h-10"
               >
                 <Rss class="h-3.5 w-3.5 text-zinc-300" aria-hidden="true" />
                 {{ t('blog.rssLabel') }}
@@ -165,18 +165,18 @@ function clearFilters() {
             </div>
           </div>
 
-          <dl class="grid shrink-0 grid-cols-3 gap-6 border-t border-white/12 pt-5 font-mono text-[11.5px] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          <dl class="flex shrink-0 flex-wrap items-start gap-x-7 gap-y-3 border-t border-white/12 pt-4 font-mono text-[11.5px] lg:grid lg:grid-cols-3 lg:gap-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <div>
               <dt class="text-zinc-400">{{ t('blog.allPostsTitle') }}</dt>
-              <dd class="mt-1 text-xl font-medium tracking-tight text-zinc-50">{{ scopedPosts.length }}</dd>
+              <dd class="mt-1 text-lg font-medium tracking-tight text-zinc-50 sm:text-xl">{{ scopedPosts.length }}</dd>
             </div>
             <div>
               <dt class="text-zinc-400">{{ t('blog.categoriesLabel') }}</dt>
-              <dd class="mt-1 text-xl font-medium tracking-tight text-zinc-50">{{ categories.length }}</dd>
+              <dd class="mt-1 text-lg font-medium tracking-tight text-zinc-50 sm:text-xl">{{ categories.length }}</dd>
             </div>
             <div>
               <dt class="text-zinc-400">{{ t('blog.updatedLabelShort') }}</dt>
-              <dd class="mt-1 text-[13px] font-medium text-zinc-200">{{ formatBlogDate(BLOG_META.latestDate, lang) }}</dd>
+              <dd class="mt-1 whitespace-nowrap text-[13px] font-medium text-zinc-200">{{ formatBlogDate(BLOG_META.latestDate, lang) }}</dd>
             </div>
           </dl>
         </div>
@@ -185,12 +185,12 @@ function clearFilters() {
       <!-- Category Navigation Bar -->
       <nav
         v-if="categories.length"
-        class="mt-8 flex flex-wrap items-center gap-2 border-b border-[var(--border-muted)] pb-5"
+        class="mt-6 flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-[var(--border-muted)] pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-8 sm:flex-wrap sm:overflow-visible sm:pb-5"
         :aria-label="t('blog.categoriesLabel')"
       >
         <router-link
           :to="blogIndexPath(lang)"
-          class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-colors"
+          class="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors sm:h-8"
           :class="
             !activeCategoryKey
               ? 'border-[var(--border-strong)] bg-[var(--bg-primary-button)] font-medium text-[var(--text-on-primary)]'
@@ -204,7 +204,7 @@ function clearFilters() {
           v-for="cat in categories"
           :key="cat.key"
           :to="blogCategoryPath(lang, cat.key)"
-          class="inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-colors"
+          class="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] transition-colors sm:h-8"
           :class="
             activeCategoryKey === cat.key
               ? 'border-[var(--border-strong)] bg-[var(--bg-primary-button)] font-medium text-[var(--text-on-primary)]'
@@ -306,7 +306,7 @@ function clearFilters() {
               v-model="searchQuery"
               type="search"
               :placeholder="t('blog.searchPlaceholder')"
-              class="h-9 w-full rounded-full border border-[var(--border-default)] bg-[var(--band-bg)] pr-8 pl-9 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
+              class="h-10 w-full rounded-full border border-[var(--border-default)] bg-[var(--band-bg)] pr-8 pl-9 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none sm:h-9 sm:text-[13px]"
             />
             <button
               v-if="searchQuery"
@@ -320,15 +320,15 @@ function clearFilters() {
           </div>
         </div>
 
-        <div v-if="tags.length" class="mt-4 flex flex-wrap items-center gap-2 pb-4">
-          <span class="mr-1 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+        <div v-if="tags.length" class="mt-4 flex flex-nowrap items-center gap-2 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible">
+          <span class="mr-1 shrink-0 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             {{ t('blog.tagsLabel') }}
           </span>
           <button
             v-for="tag in tags"
             :key="tag.name"
             type="button"
-            class="h-6 rounded-md border px-2.5 font-mono text-[11.5px] transition-colors"
+            class="h-8 shrink-0 whitespace-nowrap rounded-md border px-2.5 font-mono text-[11.5px] transition-colors sm:h-6"
             :class="
               selectedTag === tag.name
                 ? 'border-[var(--border-strong)] bg-[var(--surface-active)] font-medium text-[var(--text-primary)]'

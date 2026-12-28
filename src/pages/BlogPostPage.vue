@@ -75,21 +75,21 @@ watch([lang, slug], () => {
 </script>
 
 <template>
-  <div class="site-outer pt-16 pb-24 sm:pt-20">
+  <div class="site-outer pt-8 pb-20 sm:pt-20 sm:pb-24">
     <div class="site-container">
-      <div v-if="detail" class="grid gap-12 lg:grid-cols-12">
-        <!-- Left sticky sidebar -->
-        <aside class="lg:col-span-3">
+      <div v-if="detail" class="grid gap-10 lg:grid-cols-12 lg:gap-12">
+        <!-- Left sticky sidebar (moves below article on mobile so H1 is above the fold) -->
+        <aside class="order-2 min-w-0 lg:order-1 lg:col-span-3">
           <div class="lg:sticky lg:top-24">
             <router-link
               :to="blogIndexPath(lang)"
-              class="inline-flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              class="hidden items-center gap-1.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] lg:inline-flex"
             >
               <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
               {{ t('blog.backToBlog') }}
             </router-link>
 
-            <dl class="mt-6 space-y-2.5 border-t border-[var(--border-muted)] pt-5 font-mono text-[11.5px]">
+            <dl class="mt-0 space-y-2.5 border-t border-[var(--border-muted)] pt-5 font-mono text-[12px] lg:mt-6 lg:text-[11.5px]">
               <div v-if="detail.category" class="flex justify-between gap-2">
                 <dt class="text-[var(--text-muted)]">{{ t('blog.categoriesLabel') }}</dt>
                 <dd>
@@ -148,7 +148,25 @@ watch([lang, slug], () => {
         </aside>
 
         <!-- Main article -->
-        <article class="max-w-3xl lg:col-span-9">
+        <article class="order-1 min-w-0 max-w-3xl lg:order-2 lg:col-span-9">
+          <!-- Compact mobile top actions -->
+          <div class="mb-5 flex items-center justify-between gap-3 border-b border-[var(--border-muted)] pb-3 lg:hidden">
+            <router-link
+              :to="blogIndexPath(lang)"
+              class="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+              {{ t('blog.backToBlog') }}
+            </router-link>
+            <router-link
+              v-if="hasOtherLangVersion"
+              :to="blogPostPath(otherLang, slug)"
+              class="inline-flex min-h-[36px] items-center text-[13px] font-medium text-[var(--text-primary)]"
+            >
+              {{ t('blog.switchLangLabel') }} →
+            </router-link>
+          </div>
+
           <div
             v-if="usingFallbackLang"
             class="mb-6 rounded-[6px] border border-[var(--border-default)] bg-[var(--band-bg)] px-4 py-3 text-[13.5px] text-[var(--text-secondary)]"
@@ -169,22 +187,46 @@ watch([lang, slug], () => {
               <span>·</span>
               <span>{{ t('blog.readingTime', { minutes: detail.readingMinutes }) }}</span>
             </div>
-            <h1 class="site-h1 mt-4 text-[clamp(1.9rem,3.8vw,2.65rem)]">
+            <h1 class="site-h1 mt-3.5 text-[clamp(1.65rem,6.5vw,2.65rem)]">
               {{ detail.title }}
             </h1>
-            <p class="mt-4 text-[16px] leading-relaxed text-[var(--text-secondary)]">
+            <p class="mt-3.5 text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-[16px]">
               {{ detail.description }}
             </p>
           </header>
 
           <div
             v-if="detail.cover"
-            class="mt-8 aspect-[16/9] overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[#09090b]"
+            class="mt-6 aspect-[16/9] overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[#09090b] sm:mt-8"
           >
             <img :src="detail.cover" :alt="detail.title" class="h-full w-full object-cover" />
           </div>
 
-          <div class="blog-prose mt-10 border-t border-[var(--border-muted)] pt-8" v-html="detail.html" />
+          <!-- Collapsible mobile Table of Contents -->
+          <details
+            v-if="detail.headings.length"
+            class="mt-6 rounded-[6px] border border-[var(--border-muted)] bg-[var(--band-bg)] px-4 py-3 lg:hidden"
+          >
+            <summary class="cursor-pointer font-mono text-[11.5px] uppercase tracking-wider text-[var(--text-primary)]">
+              {{ t('blog.tocTitle') }}
+            </summary>
+            <ul class="mt-3 space-y-2 border-l border-[var(--border-muted)] pl-3.5">
+              <li
+                v-for="h in detail.headings"
+                :key="h.id"
+                :class="h.depth === 3 ? 'pl-2.5' : ''"
+              >
+                <a
+                  :href="`#${h.id}`"
+                  class="block py-0.5 text-[13px] leading-snug text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {{ h.text }}
+                </a>
+              </li>
+            </ul>
+          </details>
+
+          <div class="blog-prose mt-8 border-t border-[var(--border-muted)] pt-7 sm:mt-10 sm:pt-8" v-html="detail.html" />
 
           <div v-if="detail.tags.length" class="mt-10 flex flex-wrap gap-2 border-t border-[var(--border-muted)] pt-6">
             <span

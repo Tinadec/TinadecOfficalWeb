@@ -37,8 +37,14 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta?.locale === 'en') {
-    i18n.global.locale.value = 'en'
+  const nextLocale = to.meta?.locale === 'en' ? 'en' : 'zh-CN'
+  if (i18n.global.locale.value !== nextLocale) {
+    i18n.global.locale.value = nextLocale
+  }
+  try {
+    localStorage.setItem('tinadec-locale', nextLocale)
+  } catch {
+    // ignore storage errors
   }
 })
 

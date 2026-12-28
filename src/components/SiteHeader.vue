@@ -6,6 +6,7 @@ import { Menu, X } from '@lucide/vue'
 import BrandMark from '@/components/BrandMark.vue'
 import BrandWordmark from '@/components/BrandWordmark.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import ThemeSegmented from '@/components/ThemeSegmented.vue'
 import { COMMUNITY_LINKS } from '@/data/products'
 
 const { t, locale } = useI18n()
@@ -54,7 +55,7 @@ watch(() => route.fullPath, () => {
         <!-- Left: brand -->
         <router-link
           to="/"
-          class="inline-flex shrink-0 items-center gap-2 text-[var(--text-primary)] transition-opacity hover:opacity-80"
+          class="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-[var(--text-primary)] transition-opacity hover:opacity-80"
         >
           <BrandMark class-name="h-[17px] w-auto shrink-0" />
           <BrandWordmark class-name="h-[14px] w-auto shrink-0" />
@@ -98,7 +99,7 @@ watch(() => route.fullPath, () => {
 
         <button
           type="button"
-          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] md:hidden"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border-default)] text-[var(--text-primary)] md:hidden"
           :aria-label="mobileOpen ? t('nav.closeMenu') : t('nav.openMenu')"
           :aria-expanded="mobileOpen"
           @click="mobileOpen = !mobileOpen"
@@ -109,28 +110,47 @@ watch(() => route.fullPath, () => {
       </div>
     </div>
 
-    <Transition name="page-fade">
-      <div
-        v-if="mobileOpen"
-        class="border-t border-[var(--border-muted)] bg-[var(--bg-primary)] md:hidden"
-      >
-        <div class="site-outer py-4">
-          <div class="flex flex-col gap-1">
+    <div
+      v-if="mobileOpen"
+      class="fixed inset-x-0 top-[52px] bottom-0 z-40 bg-black/55 backdrop-blur-[2px] md:hidden"
+      @click="mobileOpen = false"
+    />
+
+    <div
+      v-if="mobileOpen"
+      class="relative z-50 border-t border-b border-[var(--border-muted)] bg-[var(--bg-primary)] shadow-xl md:hidden"
+    >
+      <div class="site-outer py-4">
+        <div class="flex flex-col gap-1">
+          <router-link
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="flex min-h-[44px] items-center rounded-md px-3 text-[15px] transition-colors"
+            :class="
+              item.match
+                ? 'bg-[var(--band-bg)] font-medium text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--band-bg)] hover:text-[var(--text-primary)]'
+            "
+          >
+            {{ item.label }}
+          </router-link>
+
+          <div class="mt-3 flex flex-col gap-3 border-t border-[var(--border-muted)] pt-4">
             <router-link
-              v-for="item in navItems"
-              :key="item.to"
-              :to="item.to"
-              class="rounded-md px-2 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              to="/download/"
+              class="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--bg-primary-button)] text-[14px] font-medium text-[var(--text-on-primary)]"
             >
-              {{ item.label }}
+              {{ t('nav.download') }}
             </router-link>
-            <div class="mt-3 flex items-center justify-between gap-3 border-t border-[var(--border-muted)] pt-3">
+            <div class="flex items-center justify-between gap-3">
               <LanguageSwitcher />
+              <ThemeSegmented compact />
               <a
                 :href="COMMUNITY_LINKS.githubOrg"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-xs text-[var(--text-secondary)]"
+                class="inline-flex min-h-[36px] items-center px-2 text-[13px] text-[var(--text-secondary)]"
               >
                 GitHub
               </a>
@@ -138,6 +158,6 @@ watch(() => route.fullPath, () => {
           </div>
         </div>
       </div>
-    </Transition>
+    </div>
   </header>
 </template>

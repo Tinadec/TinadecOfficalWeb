@@ -102,14 +102,25 @@ function parseFrontmatter(content) {
   return { data, body: match[2].trim() }
 }
 
-function stripInlineMarkdown(text) {
+function decodeHtmlEntities(text) {
   return String(text)
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[*_~]+/g, '')
-    .replace(/<[^>]+>/g, '')
-    .trim()
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&#x27;', "'")
+}
+
+function stripInlineMarkdown(text) {
+  return decodeHtmlEntities(
+    String(text)
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_~]+/g, '')
+      .replace(/<[^>]+>/g, ''),
+  ).trim()
 }
 
 function slugifyHeading(text, seen) {
@@ -201,6 +212,23 @@ function renderMarkdown(body) {
         const rewritten = normalizeImageUrl(href)
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
         return `<img src="${escapeHtml(rewritten)}" alt="${escapeHtml(text || '')}"${titleAttr} loading="lazy" decoding="async" />`
+      },
+      table(token) {
+        let headerCells = ''
+        for (const cell of token.header) {
+          headerCells += this.tablecell(cell)
+        }
+        const thead = headerCells ? `<thead>\n<tr>\n${headerCells}</tr>\n</thead>\n` : ''
+        let bodyRows = ''
+        for (const row of token.rows) {
+          let rowCells = ''
+          for (const cell of row) {
+            rowCells += this.tablecell(cell)
+          }
+          bodyRows += `<tr>\n${rowCells}</tr>\n`
+        }
+        const tbody = bodyRows ? `<tbody>\n${bodyRows}</tbody>\n` : ''
+        return `<div class="blog-table-wrap"><table>\n${thead}${tbody}</table></div>\n`
       },
     },
   })
