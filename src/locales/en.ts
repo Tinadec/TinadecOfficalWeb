@@ -363,6 +363,12 @@ export default {
     notFoundBody: 'This article may have moved or is not published yet. Return to the blog index to browse other posts.',
     fallbackLangNote: 'This article is currently available in Chinese only; showing the original version.',
     switchLangLabel: 'Read in Chinese',
+    heroAlt: 'Tinadec blog hero banner',
+    latestFeatured: 'Read featured post',
+    viewAllCategories: 'All posts',
+    updatedLabelShort: 'Updated',
+    searchPlaceholder: 'Search titles, tags, or authors…',
+    relatedTitle: 'More in this category',
   },
   footer: {
     tagline: 'An engineering software family for human and AI agent collaboration.',

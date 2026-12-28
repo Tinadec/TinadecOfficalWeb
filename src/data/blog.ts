@@ -1,4 +1,5 @@
 import blogIndexRaw from './generated/blog-index.json'
+import blogMetaRaw from './generated/blog-meta.json'
 
 export type BlogLocale = 'zh-CN' | 'en'
 
@@ -6,6 +7,22 @@ export interface BlogHeading {
   id: string
   depth: 2 | 3
   text: string
+}
+
+export interface BlogCategory {
+  key: string
+  label: Record<BlogLocale, string>
+  description: Record<BlogLocale, string>
+  counts: Record<BlogLocale, number>
+}
+
+export interface BlogMeta {
+  heroImage?: string
+  eyebrow: Record<BlogLocale, string>
+  title: Record<BlogLocale, string>
+  subtitle: Record<BlogLocale, string>
+  latestDate: string
+  categories: BlogCategory[]
 }
 
 export interface BlogPostSummary {
@@ -16,6 +33,7 @@ export interface BlogPostSummary {
   pubDate: string
   updatedDate?: string
   category?: string
+  categoryLabel?: string
   author?: string
   tags: string[]
   featured: boolean
@@ -29,6 +47,7 @@ export interface BlogPostDetail extends BlogPostSummary {
   headings: BlogHeading[]
 }
 
+export const BLOG_META = blogMetaRaw as BlogMeta
 const BLOG_INDEX = blogIndexRaw as BlogPostSummary[]
 const postLoaders = import.meta.glob<{ default: BlogPostDetail }>('./generated/posts/*/*.json')
 
@@ -36,15 +55,36 @@ export function blogPostsByLocale(lang: BlogLocale): BlogPostSummary[] {
   return BLOG_INDEX.filter((post) => post.lang === lang)
 }
 
+export function blogPostsByCategory(lang: BlogLocale, categoryKey: string): BlogPostSummary[] {
+  return BLOG_INDEX.filter((post) => post.lang === lang && post.category === categoryKey)
+}
+
+export function blogCategoriesByLocale(lang: BlogLocale): Array<{
+  key: string
+  label: string
+  description: string
+  count: number
+}> {
+  return BLOG_META.categories
+    .map((cat) => ({
+      key: cat.key,
+      label: cat.label[lang],
+      description: cat.description[lang],
+      count: cat.counts[lang] ?? 0,
+    }))
+    .filter((cat) => cat.count > 0)
+}
+
+export function blogCategoryByKey(key: string): BlogCategory | undefined {
+  return BLOG_META.categories.find((cat) => cat.key === key)
+}
+
 export function blogPostSummary(lang: BlogLocale, slug: string): BlogPostSummary | undefined {
   return BLOG_INDEX.find((post) => post.lang === lang && post.slug === slug)
 }
 
 export function blogPostAnyLocale(slug: string, preferred: BlogLocale): BlogPostSummary | undefined {
-  return (
-    blogPostSummary(preferred, slug) ??
-    BLOG_INDEX.find((post) => post.slug === slug)
-  )
+  return blogPostSummary(preferred, slug) ?? BLOG_INDEX.find((post) => post.slug === slug)
 }
 
 export async function loadBlogPost(lang: BlogLocale, slug: string): Promise<BlogPostDetail | undefined> {
@@ -65,8 +105,19 @@ export function adjacentBlogPosts(lang: BlogLocale, slug: string): { prev?: Blog
   }
 }
 
+export function relatedBlogPosts(lang: BlogLocale, slug: string, categoryKey?: string, limit = 3): BlogPostSummary[] {
+  if (!categoryKey) return []
+  return BLOG_INDEX.filter(
+    (post) => post.lang === lang && post.slug !== slug && post.category === categoryKey,
+  ).slice(0, limit)
+}
+
 export function blogIndexPath(lang: BlogLocale): string {
   return lang === 'en' ? '/en/blog/' : '/blog/'
+}
+
+export function blogCategoryPath(lang: BlogLocale, categoryKey: string): string {
+  return `${blogIndexPath(lang)}category/${categoryKey}/`
 }
 
 export function blogPostPath(lang: BlogLocale, slug: string): string {
@@ -100,13 +151,14 @@ export function monochromeSurfaceFor(seed: string): {
   const angle = 120 + (h % 60)
   const shadeA = 14 + (h % 9)
   const shadeB = shadeA + 10
-  const glyph = seed
-    .replace(/[-_]+/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'TD'
+  const glyph =
+    seed
+      .replace(/[-_]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'TD'
   return {
     angle,
     pattern: `linear-gradient(${angle}deg, hsl(240 5% ${shadeB}%), hsl(240 6% ${shadeA}%))`,

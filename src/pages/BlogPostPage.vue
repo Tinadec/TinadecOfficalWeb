@@ -5,12 +5,15 @@ import { useRoute } from 'vue-router'
 import { ArrowLeft } from '@lucide/vue'
 import {
   adjacentBlogPosts,
+  blogCategoryPath,
   blogIndexPath,
   blogPostAnyLocale,
   blogPostPath,
   blogPostSummary,
   formatBlogDate,
   loadBlogPost,
+  monochromeSurfaceFor,
+  relatedBlogPosts,
   type BlogLocale,
   type BlogPostDetail,
 } from '@/data/blog'
@@ -28,6 +31,9 @@ const loading = ref(true)
 const fallbackSummary = computed(() => blogPostAnyLocale(slug.value, lang.value))
 const activeLang = computed<BlogLocale>(() => detail.value?.lang ?? fallbackSummary.value?.lang ?? lang.value)
 const adjacent = computed(() => adjacentBlogPosts(activeLang.value, slug.value))
+const related = computed(() =>
+  relatedBlogPosts(activeLang.value, slug.value, detail.value?.category, 3),
+)
 
 const otherLang = computed<BlogLocale>(() => (lang.value === 'en' ? 'zh-CN' : 'en'))
 const hasOtherLangVersion = computed(() => {
@@ -84,6 +90,17 @@ watch([lang, slug], () => {
             </router-link>
 
             <dl class="mt-6 space-y-2.5 border-t border-[var(--border-muted)] pt-5 font-mono text-[11.5px]">
+              <div v-if="detail.category" class="flex justify-between gap-2">
+                <dt class="text-[var(--text-muted)]">{{ t('blog.categoriesLabel') }}</dt>
+                <dd>
+                  <router-link
+                    :to="blogCategoryPath(lang, detail.category)"
+                    class="text-[var(--text-primary)] underline-offset-4 hover:underline"
+                  >
+                    {{ detail.categoryLabel || detail.category }}
+                  </router-link>
+                </dd>
+              </div>
               <div class="flex justify-between gap-2">
                 <dt class="text-[var(--text-muted)]">{{ t('blog.publishedOn') }}</dt>
                 <dd class="text-[var(--text-secondary)]">{{ formatBlogDate(detail.pubDate, lang) }}</dd>
@@ -141,12 +158,13 @@ watch([lang, slug], () => {
 
           <header>
             <div class="flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[var(--text-muted)]">
-              <span
+              <router-link
                 v-if="detail.category"
-                class="rounded border border-[var(--border-default)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
+                :to="blogCategoryPath(lang, detail.category)"
+                class="rounded border border-[var(--border-default)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                {{ detail.category }}
-              </span>
+                {{ detail.categoryLabel || detail.category }}
+              </router-link>
               <time :datetime="detail.pubDate">{{ formatBlogDate(detail.pubDate, lang) }}</time>
               <span>·</span>
               <span>{{ t('blog.readingTime', { minutes: detail.readingMinutes }) }}</span>
@@ -161,9 +179,9 @@ watch([lang, slug], () => {
 
           <div
             v-if="detail.cover"
-            class="mt-8 overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[var(--band-bg)]"
+            class="mt-8 aspect-[16/9] overflow-hidden rounded-[6px] border border-[var(--border-card)] bg-[#09090b]"
           >
-            <img :src="detail.cover" :alt="detail.title" class="h-auto w-full object-cover" />
+            <img :src="detail.cover" :alt="detail.title" class="h-full w-full object-cover" />
           </div>
 
           <div class="blog-prose mt-10 border-t border-[var(--border-muted)] pt-8" v-html="detail.html" />
@@ -177,6 +195,48 @@ watch([lang, slug], () => {
               #{{ tag }}
             </span>
           </div>
+
+          <!-- Related in same category -->
+          <section v-if="related.length" class="mt-12 border-t border-[var(--border-muted)] pt-8">
+            <h2 class="font-mono text-[11.5px] uppercase tracking-wider text-[var(--text-muted)]">
+              {{ t('blog.relatedTitle') }}
+            </h2>
+            <div class="mt-4 grid gap-4 sm:grid-cols-3">
+              <router-link
+                v-for="item in related"
+                :key="item.slug"
+                :to="blogPostPath(activeLang, item.slug)"
+                class="group overflow-hidden rounded-[6px] border border-[var(--border-muted)] bg-[var(--band-bg)] transition-colors hover:border-[var(--border-default)]"
+              >
+                <div class="aspect-[16/9] w-full overflow-hidden border-b border-[var(--border-card)] bg-[#09090b]">
+                  <img
+                    v-if="item.cover"
+                    :src="item.cover"
+                    :alt="item.title"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <div
+                    v-else
+                    class="flex h-full w-full items-center justify-center"
+                    :style="{ background: monochromeSurfaceFor(item.slug).pattern }"
+                  >
+                    <span class="font-mono text-base font-medium text-zinc-200/75">
+                      {{ monochromeSurfaceFor(item.slug).glyph }}
+                    </span>
+                  </div>
+                </div>
+                <div class="p-3.5">
+                  <p class="font-mono text-[11px] text-[var(--text-muted)]">
+                    {{ formatBlogDate(item.pubDate, lang) }}
+                  </p>
+                  <p class="mt-1.5 line-clamp-2 text-[13.5px] font-medium text-[var(--text-primary)] group-hover:opacity-80">
+                    {{ item.title }}
+                  </p>
+                </div>
+              </router-link>
+            </div>
+          </section>
 
           <nav
             v-if="adjacent.prev || adjacent.next"
@@ -215,7 +275,7 @@ watch([lang, slug], () => {
         <div class="h-4 w-28 rounded bg-[var(--surface-hover)]" />
         <div class="h-10 w-3/4 rounded bg-[var(--surface-hover)]" />
         <div class="h-5 w-full rounded bg-[var(--surface-hover)]" />
-        <div class="mt-8 h-48 w-full rounded bg-[var(--band-bg)]" />
+        <div class="mt-8 aspect-[16/9] w-full rounded bg-[var(--band-bg)]" />
       </div>
 
       <div v-else class="max-w-xl py-16">

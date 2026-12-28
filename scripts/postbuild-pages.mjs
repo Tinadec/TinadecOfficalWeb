@@ -4,8 +4,8 @@
  * Materialises real index.html files for both zh-CN (canonical root) and en (/en/)
  * routes with route-specific <title>, <meta name="description">, <link rel="canonical">,
  * hreflang alternates, 1200x630 JPG Open Graph + Twitter cards, JSON-LD structured
- * data (Organization, WebSite, SoftwareApplication, Blog, BlogPosting, BreadcrumbList),
- * and crawlable semantic fallback HTML inside <div id="app"> for non-JS crawlers.
+ * data (Organization, WebSite, SoftwareApplication, Blog, CollectionPage, BlogPosting,
+ * BreadcrumbList), and crawlable semantic fallback HTML inside <div id="app"> for non-JS crawlers.
  * Also emits 404.html, bilingual sitemap.xml (xhtml:link alternates), RSS feeds
  * (/blog/rss.xml and /en/blog/rss.xml), and robots.txt.
  */
@@ -34,6 +34,11 @@ const blogPostsPath = path.join(root, 'src', 'data', 'generated', 'blog-posts.js
 const blogPostsByLocale = existsSync(blogPostsPath)
   ? JSON.parse(readFileSync(blogPostsPath, 'utf8'))
   : { 'zh-CN': {}, en: {} }
+
+const blogMetaPath = path.join(root, 'src', 'data', 'generated', 'blog-meta.json')
+const blogMeta = existsSync(blogMetaPath)
+  ? JSON.parse(readFileSync(blogMetaPath, 'utf8'))
+  : { categories: [] }
 
 const productEntries = [...productsSrc.matchAll(/key:\s*'([^']+)'[\s\S]*?slug:\s*'([^']+)'/g)].map(
   (m) => ({ key: m[1], slug: m[2] }),
@@ -103,6 +108,10 @@ function absoluteUrl(maybeRelative) {
   if (!maybeRelative) return ''
   if (/^https?:\/\//i.test(maybeRelative)) return maybeRelative
   return `${ORIGIN}${maybeRelative.startsWith('/') ? maybeRelative : `/${maybeRelative}`}`
+}
+
+function blogHeroOgUrl(lang) {
+  return blogMeta.heroImage ? absoluteUrl(blogMeta.heroImage) : ogImageFor('office', lang)
 }
 
 function orgSchema() {
@@ -200,6 +209,28 @@ function buildJsonLd(page) {
         { '@type': 'ListItem', position: 3, name: post.title, item: `${ORIGIN}${page.route}` },
       ],
     })
+  } else if (page.blogCategory) {
+    graph.push({
+      '@type': 'CollectionPage',
+      name: page.title,
+      description: page.description,
+      url: `${ORIGIN}${page.route}`,
+      inLanguage: page.lang === 'en' ? 'en' : 'zh-CN',
+      isPartOf: { '@id': `${ORIGIN}/${page.lang === 'en' ? 'en/' : ''}#website` },
+    })
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tinadec', item: `${ORIGIN}${prefix}/` },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: page.lang === 'en' ? en.nav.blog : zh.nav.blog,
+          item: `${ORIGIN}${prefix}/blog/`,
+        },
+        { '@type': 'ListItem', position: 3, name: page.blogCategory.label, item: `${ORIGIN}${page.route}` },
+      ],
+    })
   } else if (page.blogIndex) {
     graph.push({
       '@type': 'Blog',
@@ -258,11 +289,13 @@ function buildFallbackBody(page) {
     : ''
   const heading = page.blogPost
     ? page.blogPost.title
-    : page.legalDoc
-      ? page.legalDoc.title
-      : page.product
-        ? page.product.item.name
-        : page.title.replace(/\s*—\s*Tinadec$/, '')
+    : page.blogCategory
+      ? page.blogCategory.label
+      : page.legalDoc
+        ? page.legalDoc.title
+        : page.product
+          ? page.product.item.name
+          : page.title.replace(/\s*—\s*Tinadec$/, '')
   const lead = page.blogPost
     ? page.blogPost.description
     : page.legalDoc
@@ -271,26 +304,38 @@ function buildFallbackBody(page) {
         ? page.product.item.lead
         : page.description
 
+  const catLinks = (blogMeta.categories || [])
+    .filter((c) => (c.counts?.[page.lang] || 0) > 0)
+    .map((c) => `<li><a href="${prefix}/blog/category/${c.key}/">${esc(c.label[page.lang])}</a></li>`)
+    .join('')
+
   const extraHtml = page.blogPost
     ? `<p>${esc(page.blogPost.pubDate)} · ${esc(page.blogPost.author || 'Tinadec')}</p><article>${page.blogPost.html}</article>`
-    : page.blogIndex
-      ? `<ul>${page.blogIndex
+    : page.blogCategory
+      ? `<ul>${page.blogCategory.posts
           .map(
             (post) =>
               `<li><a href="${prefix}/blog/${post.slug}/">${esc(post.title)}</a> — ${esc(post.description)} (${esc(post.pubDate)})</li>`,
           )
           .join('')}</ul>`
-      : page.legalDoc
-        ? `<p>${esc(page.legalDoc.updatedLabel)}: ${esc(page.legalDoc.effectiveDate)}</p>` +
-          page.legalDoc.sections
+      : page.blogIndex
+        ? `${catLinks ? `<ul>${catLinks}</ul>` : ''}<ul>${page.blogIndex
             .map(
-              (sec) =>
-                `<section><h2>${esc(sec.heading)}</h2>${sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}${
-                  sec.bullets?.length ? `<ul>${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''
-                }</section>`,
+              (post) =>
+                `<li><a href="${prefix}/blog/${post.slug}/">${esc(post.title)}</a> — ${esc(post.description)} (${esc(post.pubDate)})</li>`,
             )
-            .join('')
-        : ''
+            .join('')}</ul>`
+        : page.legalDoc
+          ? `<p>${esc(page.legalDoc.updatedLabel)}: ${esc(page.legalDoc.effectiveDate)}</p>` +
+            page.legalDoc.sections
+              .map(
+                (sec) =>
+                  `<section><h2>${esc(sec.heading)}</h2>${sec.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}${
+                    sec.bullets?.length ? `<ul>${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''
+                  }</section>`,
+              )
+              .join('')
+          : ''
 
   return `<main style="max-width:960px;margin:0 auto;padding:64px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.6">
       <h1>${esc(heading)}</h1>
@@ -417,7 +462,6 @@ function injectMeta(html, page) {
   const jsonLd = `    <script type="application/ld+json">${safeJsonLd(buildJsonLd(page))}</script>\n  </head>`
   out = out.replace(/<\/head>/i, jsonLd)
 
-  // Semantic fallback inside #app so non-JS crawlers (Baidu, curl, AI search) read full copy & links.
   out = out.replace(
     /<div id="app"><\/div>/i,
     `<div id="app">${buildFallbackBody(page)}</div>`,
@@ -433,13 +477,13 @@ function buildLocalePages(lang) {
   )
 
   const staticMeta = new Map([
-    ['/', { title: dict.meta.homeTitle, description: dict.meta.homeDesc, priority: '1.0', ogKey: 'office' }],
-    ['/products/', { title: `${dict.nav.products} — Tinadec`, description: dict.meta.productsDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.products }],
-    ['/architecture/', { title: `${dict.nav.architecture} — Tinadec`, description: dict.meta.archDesc, priority: '0.8', ogKey: 'architecture', breadcrumbName: dict.nav.architecture }],
-    ['/blog/', { title: `${dict.nav.blog} — Tinadec`, description: dict.meta.blogDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.blog, blogIndex: localePosts }],
-    ['/download/', { title: `${dict.nav.download} — Tinadec`, description: dict.meta.downloadDesc, priority: '0.9', ogKey: 'office', breadcrumbName: dict.nav.download }],
-    ['/terms/', { title: `${dict.nav.terms} — Tinadec`, description: dict.meta.termsDesc, priority: '0.4', ogKey: 'office', breadcrumbName: dict.nav.terms, legalDoc: LEGAL_DOCS.terms[lang] }],
-    ['/privacy/', { title: `${dict.nav.privacy} — Tinadec`, description: dict.meta.privacyDesc, priority: '0.4', ogKey: 'office', breadcrumbName: dict.nav.privacy, legalDoc: LEGAL_DOCS.privacy[lang] }],
+    ['/', { title: dict.meta.homeTitle, description: dict.meta.homeDesc, priority: '1.0', ogImage: ogImageFor('office', lang) }],
+    ['/products/', { title: `${dict.nav.products} — Tinadec`, description: dict.meta.productsDesc, priority: '0.9', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.products }],
+    ['/architecture/', { title: `${dict.nav.architecture} — Tinadec`, description: dict.meta.archDesc, priority: '0.8', ogImage: ogImageFor('architecture', lang), breadcrumbName: dict.nav.architecture }],
+    ['/blog/', { title: `${dict.nav.blog} — Tinadec`, description: dict.meta.blogDesc, priority: '0.9', ogImage: blogHeroOgUrl(lang), breadcrumbName: dict.nav.blog, blogIndex: localePosts }],
+    ['/download/', { title: `${dict.nav.download} — Tinadec`, description: dict.meta.downloadDesc, priority: '0.9', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.download }],
+    ['/terms/', { title: `${dict.nav.terms} — Tinadec`, description: dict.meta.termsDesc, priority: '0.4', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.terms, legalDoc: LEGAL_DOCS.terms[lang] }],
+    ['/privacy/', { title: `${dict.nav.privacy} — Tinadec`, description: dict.meta.privacyDesc, priority: '0.4', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.privacy, legalDoc: LEGAL_DOCS.privacy[lang] }],
   ])
 
   const out = []
@@ -456,7 +500,7 @@ function buildLocalePages(lang) {
         title: info.title,
         description: info.description,
         priority: info.priority,
-        ogImage: ogImageFor(info.ogKey, lang),
+        ogImage: info.ogImage,
         breadcrumbName: info.breadcrumbName,
         legalDoc: info.legalDoc,
         blogIndex: info.blogIndex,
@@ -481,6 +525,26 @@ function buildLocalePages(lang) {
       }
       continue
     }
+    if (params.length === 1 && params[0] === 'category' && baseRoute === '/blog/category/:category/') {
+      for (const cat of blogMeta.categories || []) {
+        const catPosts = localePosts.filter((p) => p.category === cat.key)
+        if (!catPosts.length) continue
+        const filledBase = `/blog/category/${cat.key}/`
+        const label = cat.label?.[lang] || cat.key
+        const desc = cat.description?.[lang] || dict.meta.blogDesc
+        out.push({
+          lang,
+          baseRoute: filledBase,
+          route: `${prefix}${filledBase}`,
+          title: `${label} · ${dict.nav.blog} — Tinadec`,
+          description: desc,
+          priority: '0.7',
+          ogImage: blogHeroOgUrl(lang),
+          blogCategory: { key: cat.key, label, description: desc, posts: catPosts },
+        })
+      }
+      continue
+    }
     if (params.length === 1 && params[0] === 'slug' && baseRoute === '/blog/:slug/') {
       for (const post of localePosts) {
         const filledBase = `/blog/${post.slug}/`
@@ -492,7 +556,7 @@ function buildLocalePages(lang) {
           description: post.description,
           priority: post.featured ? '0.8' : '0.7',
           lastmod: post.updatedDate || post.pubDate,
-          ogImage: post.cover ? absoluteUrl(post.cover) : ogImageFor('office', lang),
+          ogImage: post.cover ? absoluteUrl(post.cover) : blogHeroOgUrl(lang),
           blogPost: post,
         })
       }
@@ -556,7 +620,6 @@ for (const page of allPages) {
 
 copyFileSync(indexHtml, path.join(dist, '404.html'))
 
-// Emit bilingual RSS feeds
 for (const lang of ['zh-CN', 'en']) {
   const posts = Object.values(blogPostsByLocale[lang] || {}).sort((a, b) =>
     b.pubDate.localeCompare(a.pubDate) || a.slug.localeCompare(b.slug),

@@ -1,5 +1,6 @@
 /**
- * Syncs Markdown blog posts and images from Tinadec/TinadecBlog at build time.
+ * Syncs pure-content Markdown blog posts, categories, hero banner, and images
+ * from Tinadec/TinadecBlog at build time.
  *
  * Source resolution priority:
  *   1. BLOG_SOURCE_DIR env var
@@ -29,6 +30,17 @@ const generatedDir = path.join(root, 'src', 'data', 'generated')
 const postsOutDir = path.join(generatedDir, 'posts')
 const mediaBlogDir = path.join(root, 'public', 'media', 'blog')
 const TARBALL_URL = 'https://codeload.github.com/Tinadec/TinadecBlog/tar.gz/refs/heads/main'
+
+const DEFAULT_META = {
+  heroImage: '/images/hero.jpg',
+  eyebrow: { 'zh-CN': 'TINADEC 工程志', en: 'TINADEC JOURNAL' },
+  title: { 'zh-CN': 'Tinadec 博客', en: 'Tinadec Blog' },
+  subtitle: {
+    'zh-CN': '记录多智能体工作台、协作平台与运行时背后的架构思考、工程实践与版本演进。',
+    en: 'Engineering notes, architecture decisions, and updates across Tinadec’s multi-agent workbench, collaboration platform, and runtime.',
+  },
+  categories: [],
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -124,7 +136,7 @@ function estimateReadingMinutes(markdownBody) {
   return Math.max(1, Math.round(cjkCount / 380 + latinWords / 220))
 }
 
-function normalizeCoverOrImageUrl(rawHref) {
+function normalizeImageUrl(rawHref) {
   if (!rawHref) return rawHref
   const href = String(rawHref).trim()
   if (/^(https?:|mailto:|tel:|#|\/media\/)/i.test(href)) return href
@@ -178,7 +190,7 @@ function renderMarkdown(body) {
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens)
         if (!isSafeUrl(href)) return text
-        const rewritten = normalizeCoverOrImageUrl(href)
+        const rewritten = normalizeImageUrl(href)
         const isExternal = /^https?:\/\//i.test(rewritten) && !rewritten.startsWith('https://ai.lincube.top')
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
         const extAttrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''
@@ -186,7 +198,7 @@ function renderMarkdown(body) {
       },
       image({ href, title, text }) {
         if (!isSafeUrl(href)) return escapeHtml(text || '')
-        const rewritten = normalizeCoverOrImageUrl(href)
+        const rewritten = normalizeImageUrl(href)
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
         return `<img src="${escapeHtml(rewritten)}" alt="${escapeHtml(text || '')}"${titleAttr} loading="lazy" decoding="async" />`
       },
@@ -239,6 +251,18 @@ function normalizeSlug(relPath) {
     .replace(/^-+|-+$/g, '')
 }
 
+function normalizeCategoryKey(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function hasContentRepoLayout(dir) {
+  return existsSync(path.join(dir, 'posts')) || existsSync(path.join(dir, 'src', 'content', 'blog'))
+}
+
 async function resolveBlogSource() {
   const candidates = [
     process.env.BLOG_SOURCE_DIR ? path.resolve(root, process.env.BLOG_SOURCE_DIR) : null,
@@ -247,12 +271,11 @@ async function resolveBlogSource() {
   ].filter(Boolean)
 
   for (const candidate of candidates) {
-    if (existsSync(path.join(candidate, 'src', 'content', 'blog'))) {
+    if (hasContentRepoLayout(candidate)) {
       return { dir: candidate, cleanup: () => {}, label: candidate }
     }
   }
 
-  // Fallback: fetch tarball from GitHub
   const tmpDir = path.join(os.tmpdir(), `tinadec-blog-sync-${Date.now()}`)
   const tarPath = path.join(tmpDir, 'blog.tar.gz')
   mkdirSync(tmpDir, { recursive: true })
@@ -266,8 +289,8 @@ async function resolveBlogSource() {
     const extracted = readdirSync(tmpDir, { withFileTypes: true }).find((e) => e.isDirectory())
     if (!extracted) throw new Error('Extracted tarball had no directory')
     const extractedDir = path.join(tmpDir, extracted.name)
-    if (!existsSync(path.join(extractedDir, 'src', 'content', 'blog'))) {
-      throw new Error('Extracted repository missing src/content/blog')
+    if (!hasContentRepoLayout(extractedDir)) {
+      throw new Error('Extracted repository missing posts/ or src/content/blog/')
     }
     return {
       dir: extractedDir,
@@ -276,7 +299,11 @@ async function resolveBlogSource() {
     }
   } catch (err) {
     rmSync(tmpDir, { recursive: true, force: true })
-    if (existsSync(path.join(generatedDir, 'blog-index.json')) && existsSync(path.join(generatedDir, 'blog-posts.json'))) {
+    if (
+      existsSync(path.join(generatedDir, 'blog-index.json')) &&
+      existsSync(path.join(generatedDir, 'blog-posts.json')) &&
+      existsSync(path.join(generatedDir, 'blog-meta.json'))
+    ) {
       console.warn(`sync-blog: remote fetch failed (${err.message}); keeping existing generated blog artifacts.`)
       return null
     }
@@ -288,13 +315,63 @@ const source = await resolveBlogSource()
 if (!source) process.exit(0)
 
 try {
-  const blogContentDir = path.join(source.dir, 'src', 'content', 'blog')
+  // Load blog.config.json if present
+  const configPath = path.join(source.dir, 'blog.config.json')
+  const rawConfig = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf8')) : {}
+  const configuredCategories = Array.isArray(rawConfig.categories) ? rawConfig.categories : []
+  const categoryMap = new Map()
+  for (const cat of configuredCategories) {
+    const key = normalizeCategoryKey(cat.key)
+    if (!key) continue
+    categoryMap.set(key, {
+      key,
+      label: {
+        'zh-CN': cat.label?.['zh-CN'] || cat.key,
+        en: cat.label?.en || cat.key,
+      },
+      description: {
+        'zh-CN': cat.description?.['zh-CN'] || '',
+        en: cat.description?.en || '',
+      },
+      counts: { 'zh-CN': 0, en: 0 },
+    })
+  }
+
+  // Resolve media assets cleanly (images/ takes precedence over public/images/)
+  const srcImages = existsSync(path.join(source.dir, 'images'))
+    ? path.join(source.dir, 'images')
+    : path.join(source.dir, 'public', 'images')
+  rmSync(mediaBlogDir, { recursive: true, force: true })
+  if (existsSync(srcImages)) {
+    const imageFiles = collectFiles(srcImages)
+    if (imageFiles.length) {
+      mkdirSync(mediaBlogDir, { recursive: true })
+      cpSync(srcImages, mediaBlogDir, { recursive: true })
+    }
+  }
+
+  // Resolve hero image
+  const heroCandidate = rawConfig.heroImage ? normalizeImageUrl(rawConfig.heroImage) : ''
+  const heroRel = heroCandidate.startsWith('/media/blog/') ? heroCandidate.slice('/media/blog/'.length) : ''
+  const heroImage =
+    heroRel && existsSync(path.join(mediaBlogDir, heroRel))
+      ? heroCandidate
+      : existsSync(path.join(mediaBlogDir, 'hero.jpg'))
+        ? '/media/blog/hero.jpg'
+        : existsSync(path.join(mediaBlogDir, 'hero.webp'))
+          ? '/media/blog/hero.webp'
+          : undefined
+
+  // Resolve content directory (posts/ takes precedence over legacy src/content/blog/)
+  const blogContentDir = existsSync(path.join(source.dir, 'posts'))
+    ? path.join(source.dir, 'posts')
+    : path.join(source.dir, 'src', 'content', 'blog')
   const files = collectFiles(blogContentDir)
   const rawPosts = []
 
   for (const file of files) {
     if (file.rel.toLowerCase().endsWith('.mdx')) {
-      console.warn(`sync-blog: skipping unsupported MDX file ${file.rel} (use .md for cross-repo sync)`)
+      console.warn(`sync-blog: skipping unsupported MDX file ${file.rel} (use .md)`)
       continue
     }
     if (!file.rel.toLowerCase().endsWith('.md')) continue
@@ -320,10 +397,28 @@ try {
 
     const updatedDate = normalizeDate(data.updatedDate) || undefined
     const tags = Array.isArray(data.tags) ? data.tags.map(String).map((s) => s.trim()).filter(Boolean) : []
-    const category = data.category ? String(data.category).trim() : undefined
+    const rawCategory = data.category ? String(data.category).trim() : ''
+    let categoryKey = normalizeCategoryKey(rawCategory)
+    let categoryLabel = rawCategory || undefined
+
+    if (categoryKey) {
+      if (!categoryMap.has(categoryKey)) {
+        // Fallback for ad-hoc category names not declared in blog.config.json
+        categoryMap.set(categoryKey, {
+          key: categoryKey,
+          label: { 'zh-CN': rawCategory, en: rawCategory },
+          description: { 'zh-CN': '', en: '' },
+          counts: { 'zh-CN': 0, en: 0 },
+        })
+      }
+      categoryLabel = categoryMap.get(categoryKey).label[lang]
+    } else {
+      categoryKey = ''
+    }
+
     const author = data.author ? String(data.author).trim() : 'Tinadec'
     const featured = data.featured === true
-    const cover = data.cover ? normalizeCoverOrImageUrl(data.cover) : undefined
+    const cover = data.cover ? normalizeImageUrl(data.cover) : undefined
     const readingMinutes = estimateReadingMinutes(body)
     const { html, headings } = renderMarkdown(body)
 
@@ -334,7 +429,7 @@ try {
       description: description || title,
       pubDate,
       ...(updatedDate ? { updatedDate } : {}),
-      ...(category ? { category } : {}),
+      ...(categoryKey ? { category: categoryKey, categoryLabel } : {}),
       author,
       tags,
       featured,
@@ -353,19 +448,48 @@ try {
     langsBySlug.set(post.slug, set)
   }
 
-  // Deduplicate by (lang, slug) keeping the latest entry
   const uniqueMap = new Map()
   for (const post of rawPosts) {
-    const availableLangs = [...(langsBySlug.get(post.slug) ?? [])].sort((a, b) => (a === 'zh-CN' ? -1 : b === 'zh-CN' ? 1 : a.localeCompare(b)))
-    uniqueMap.set(`${post.lang}:${post.slug}`, {
-      ...post,
-      availableLangs,
-    })
+    const availableLangs = [...(langsBySlug.get(post.slug) ?? [])].sort((a, b) =>
+      a === 'zh-CN' ? -1 : b === 'zh-CN' ? 1 : a.localeCompare(b),
+    )
+    uniqueMap.set(`${post.lang}:${post.slug}`, { ...post, availableLangs })
   }
 
-  const allPosts = [...uniqueMap.values()].sort((a, b) => b.pubDate.localeCompare(a.pubDate) || a.slug.localeCompare(b.slug))
+  const allPosts = [...uniqueMap.values()].sort(
+    (a, b) => b.pubDate.localeCompare(a.pubDate) || a.slug.localeCompare(b.slug),
+  )
 
-  // Reset output dirs cleanly
+  for (const post of allPosts) {
+    if (post.category && categoryMap.has(post.category)) {
+      categoryMap.get(post.category).counts[post.lang] += 1
+    }
+  }
+
+  const categories = [...categoryMap.values()].filter(
+    (cat) => cat.counts['zh-CN'] > 0 || cat.counts.en > 0,
+  )
+
+  const latestDate = allPosts[0]?.pubDate || new Date().toISOString().slice(0, 10)
+  const metaData = {
+    ...(heroImage ? { heroImage } : {}),
+    eyebrow: {
+      'zh-CN': rawConfig.eyebrow?.['zh-CN'] || DEFAULT_META.eyebrow['zh-CN'],
+      en: rawConfig.eyebrow?.en || DEFAULT_META.eyebrow.en,
+    },
+    title: {
+      'zh-CN': rawConfig.title?.['zh-CN'] || DEFAULT_META.title['zh-CN'],
+      en: rawConfig.title?.en || DEFAULT_META.title.en,
+    },
+    subtitle: {
+      'zh-CN': rawConfig.subtitle?.['zh-CN'] || DEFAULT_META.subtitle['zh-CN'],
+      en: rawConfig.subtitle?.en || DEFAULT_META.subtitle.en,
+    },
+    latestDate,
+    categories,
+  }
+
+  // Write generated outputs cleanly
   rmSync(generatedDir, { recursive: true, force: true })
   mkdirSync(postsOutDir, { recursive: true })
 
@@ -379,23 +503,15 @@ try {
     writeFileSync(path.join(localeDir, `${post.slug}.json`), JSON.stringify(post, null, 2), 'utf8')
   }
 
+  writeFileSync(path.join(generatedDir, 'blog-meta.json'), JSON.stringify(metaData, null, 2), 'utf8')
   writeFileSync(path.join(generatedDir, 'blog-index.json'), JSON.stringify(indexData, null, 2), 'utf8')
   writeFileSync(path.join(generatedDir, 'blog-posts.json'), JSON.stringify(postsByLocale, null, 2), 'utf8')
 
-  // Sync blog images cleanly to public/media/blog
-  rmSync(mediaBlogDir, { recursive: true, force: true })
-  const srcImages = path.join(source.dir, 'public', 'images')
-  if (existsSync(srcImages)) {
-    const imageFiles = collectFiles(srcImages)
-    if (imageFiles.length) {
-      mkdirSync(mediaBlogDir, { recursive: true })
-      cpSync(srcImages, mediaBlogDir, { recursive: true })
-    }
-  }
-
   const zhCount = allPosts.filter((p) => p.lang === 'zh-CN').length
   const enCount = allPosts.filter((p) => p.lang === 'en').length
-  console.log(`sync-blog: synced ${allPosts.length} posts (${zhCount} zh-CN + ${enCount} en) from ${source.label}`)
+  console.log(
+    `sync-blog: synced ${allPosts.length} posts (${zhCount} zh-CN + ${enCount} en), ${categories.length} categories, hero=${heroImage || 'none'} from ${source.label}`,
+  )
 } finally {
   source.cleanup()
 }

@@ -363,6 +363,12 @@ export default {
     notFoundBody: '该文章可能已移动或尚未发布，请返回博客列表浏览其他内容。',
     fallbackLangNote: '该文章暂无中文译本，当前展示英文原文。',
     switchLangLabel: '阅读英文版',
+    heroAlt: 'Tinadec 博客头图',
+    latestFeatured: '阅读最新精选',
+    viewAllCategories: '全部文章',
+    updatedLabelShort: '最近更新',
+    searchPlaceholder: '搜索标题、标签或作者…',
+    relatedTitle: '同分类推荐',
   },
   footer: {
     tagline: '面向人类与 AI 智能体协作的工程软件家族。',
