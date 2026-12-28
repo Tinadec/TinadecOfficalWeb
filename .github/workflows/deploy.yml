@@ -1,59 +1,53 @@
-name: Deploy site to GitHub Pages
+name: Build & Deploy Official Website
 
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [blog-updated]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-# Never let two deploys race; a newer push supersedes an in-flight one.
 concurrency:
-  group: pages
+  group: official-web-deploy
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      BLOG_SOURCE_DIR: .blog-src
 
-      - uses: actions/setup-node@v7
+    steps:
+      - name: Checkout TinadecOfficalWeb
+        uses: actions/checkout@v4
+
+      - name: Checkout TinadecBlog content source
+        uses: actions/checkout@v4
+        with:
+          repository: Tinadec/TinadecBlog
+          ref: main
+          path: .blog-src
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Install
+      - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        env:
-          # Empty (or "/") for a custom domain. Set the repository variable to
-          # "/TinadecOfficalWeb/" when publishing to a project subpath.
-          BASE_PATH: ${{ vars.BASE_PATH }}
+      - name: Check contrast & i18n
+        run: npm run check
+
+      - name: Build site with synced blog
         run: npm run build
 
-      - name: Configure Pages
-        # GitHub Pages for a private repository requires a paid plan, so the
-        # deployment steps are skipped instead of failing on every push.
-        if: github.event.repository.private == false
-        uses: actions/configure-pages@v6
+      - name: Skip deploy if CLOUDFLARE_API_TOKEN is not set
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "CLOUDFLARE_API_TOKEN is not configured; build verification succeeded without deploying."
 
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    if: github.event.repository.private == false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Deploy to Cloudflare Workers
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        run: npx cf deploy --prebuilt

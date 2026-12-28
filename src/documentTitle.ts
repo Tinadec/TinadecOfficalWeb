@@ -1,6 +1,7 @@
 import type { RouteLocationNormalized } from 'vue-router'
 import i18n from '@/i18n'
 import { productBySlug } from '@/data/products'
+import { blogPostAnyLocale, type BlogLocale } from '@/data/blog'
 
 function setMeta(selector: string, attr: string, value: string) {
   const el = document.querySelector(selector)
@@ -10,15 +11,29 @@ function setMeta(selector: string, attr: string, value: string) {
 export function applyDocumentTitle(route: RouteLocationNormalized) {
   const { t } = i18n.global
   const isEn = i18n.global.locale.value === 'en'
+  const lang: BlogLocale = isEn ? 'en' : 'zh-CN'
   document.documentElement.lang = isEn ? 'en' : 'zh-CN'
 
   const slug = typeof route.params.slug === 'string' ? route.params.slug : ''
-  const product = slug ? productBySlug(slug) : undefined
+  const isBlogPost = route.name === 'blog-post' || route.name === 'en-blog-post'
+  const product = !isBlogPost && slug ? productBySlug(slug) : undefined
 
   let title = t('meta.homeTitle')
   let description = t('meta.homeDesc')
 
-  if (product) {
+  if (isBlogPost) {
+    const post = slug ? blogPostAnyLocale(slug, lang) : undefined
+    if (post) {
+      title = `${post.title} — Tinadec`
+      description = post.description
+    } else {
+      title = `${t('blog.notFoundTitle')} — Tinadec`
+      description = t('blog.notFoundBody')
+    }
+  } else if (route.name === 'blog' || route.name === 'en-blog') {
+    title = `${t('nav.blog')} — Tinadec`
+    description = t('meta.blogDesc')
+  } else if (product) {
     title = `${t(`${product.i18nKey}.name`)} — Tinadec`
     description = `${t(`${product.i18nKey}.tagline`)} — ${t(`${product.i18nKey}.stack`)}`
   } else if (route.name === 'not-found' || route.name === 'product-detail' || route.name === 'en-product-detail') {

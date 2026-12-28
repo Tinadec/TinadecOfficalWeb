@@ -33,7 +33,9 @@ const legalPrefix = computed(() => (locale.value === 'en' ? '/en' : ''))
             <ul class="mt-4 space-y-2.5 text-[13px]">
               <li><router-link to="/products/" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.products') }}</router-link></li>
               <li><router-link to="/architecture/" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.architecture') }}</router-link></li>
+              <li><router-link :to="`${legalPrefix}/blog/`" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.blog') }}</router-link></li>
               <li><router-link to="/download/" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.download') }}</router-link></li>
+              <li><a :href="`${legalPrefix}/blog/rss.xml`" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">RSS</a></li>
               <li><a :href="COMMUNITY_LINKS.denvCloud" target="_blank" rel="noopener noreferrer" class="text-[var(--text-secondary)] hover:text-[var(--text-primary)]">denv.lincube.top</a></li>
             </ul>
           </div>
