@@ -40,6 +40,11 @@ const blogMeta = existsSync(blogMetaPath)
   ? JSON.parse(readFileSync(blogMetaPath, 'utf8'))
   : { categories: [] }
 
+const papersPath = path.join(root, 'src', 'data', 'generated', 'papers.json')
+const papersList = existsSync(papersPath)
+  ? JSON.parse(readFileSync(papersPath, 'utf8'))
+  : []
+
 const productEntries = [...productsSrc.matchAll(/key:\s*'([^']+)'[\s\S]*?slug:\s*'([^']+)'/g)].map(
   (m) => ({ key: m[1], slug: m[2] }),
 )
@@ -231,6 +236,30 @@ function buildJsonLd(page) {
         { '@type': 'ListItem', position: 3, name: page.blogCategory.label, item: `${ORIGIN}${page.route}` },
       ],
     })
+  } else if (page.papersIndex) {
+    graph.push({
+      '@type': 'CollectionPage',
+      name: page.title,
+      description: page.description,
+      url: `${ORIGIN}${page.route}`,
+      inLanguage: page.lang === 'en' ? 'en' : 'zh-CN',
+      hasPart: page.papersIndex.map((paper) => ({
+        '@type': 'ScholarlyArticle',
+        headline: paper.title[page.lang],
+        description: paper.abstract[page.lang] || paper.title[page.lang],
+        datePublished: paper.date,
+        url: absoluteUrl(paper.pdfUrl),
+        encodingFormat: 'application/pdf',
+        author: (paper.authors || ['Tinadec']).map((name) => ({ '@type': 'Person', name })),
+      })),
+    })
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tinadec', item: `${ORIGIN}${prefix}/` },
+        { '@type': 'ListItem', position: 2, name: page.breadcrumbName, item: `${ORIGIN}${page.route}` },
+      ],
+    })
   } else if (page.blogIndex) {
     graph.push({
       '@type': 'Blog',
@@ -318,7 +347,14 @@ function buildFallbackBody(page) {
               `<li><a href="${prefix}/blog/${post.slug}/">${esc(post.title)}</a> — ${esc(post.description)} (${esc(post.pubDate)})</li>`,
           )
           .join('')}</ul>`
-      : page.blogIndex
+      : page.papersIndex
+        ? `<ul>${page.papersIndex
+            .map(
+              (paper) =>
+                `<li><a href="${esc(paper.pdfUrl)}">${esc(paper.title[page.lang])} (PDF)</a>${paper.abstract[page.lang] ? ` — ${esc(paper.abstract[page.lang])}` : ''} (${esc(paper.date)})</li>`,
+            )
+            .join('')}</ul>`
+        : page.blogIndex
         ? `${catLinks ? `<ul>${catLinks}</ul>` : ''}<ul>${page.blogIndex
             .map(
               (post) =>
@@ -348,6 +384,7 @@ function buildFallbackBody(page) {
           <li><a href="${prefix}/products/">${esc(dict.nav.products)}</a></li>
           <li><a href="${prefix}/architecture/">${esc(dict.nav.architecture)}</a></li>
           <li><a href="${prefix}/blog/">${esc(dict.nav.blog)}</a></li>
+          <li><a href="${prefix}/papers/">${esc(dict.nav.papers)}</a></li>
           <li><a href="${prefix}/download/">${esc(dict.nav.download)}</a></li>
           <li><a href="${prefix}/terms/">${esc(dict.nav.terms)}</a></li>
           <li><a href="${prefix}/privacy/">${esc(dict.nav.privacy)}</a></li>
@@ -481,6 +518,7 @@ function buildLocalePages(lang) {
     ['/products/', { title: `${dict.nav.products} — Tinadec`, description: dict.meta.productsDesc, priority: '0.9', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.products }],
     ['/architecture/', { title: `${dict.nav.architecture} — Tinadec`, description: dict.meta.archDesc, priority: '0.8', ogImage: ogImageFor('architecture', lang), breadcrumbName: dict.nav.architecture }],
     ['/blog/', { title: `${dict.nav.blog} — Tinadec`, description: dict.meta.blogDesc, priority: '0.9', ogImage: blogHeroOgUrl(lang), breadcrumbName: dict.nav.blog, blogIndex: localePosts }],
+    ['/papers/', { title: `${dict.nav.papers} — Tinadec`, description: dict.meta.papersDesc, priority: '0.8', ogImage: blogHeroOgUrl(lang), breadcrumbName: dict.nav.papers, papersIndex: papersList }],
     ['/download/', { title: `${dict.nav.download} — Tinadec`, description: dict.meta.downloadDesc, priority: '0.9', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.download }],
     ['/terms/', { title: `${dict.nav.terms} — Tinadec`, description: dict.meta.termsDesc, priority: '0.4', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.terms, legalDoc: LEGAL_DOCS.terms[lang] }],
     ['/privacy/', { title: `${dict.nav.privacy} — Tinadec`, description: dict.meta.privacyDesc, priority: '0.4', ogImage: ogImageFor('office', lang), breadcrumbName: dict.nav.privacy, legalDoc: LEGAL_DOCS.privacy[lang] }],
@@ -504,6 +542,7 @@ function buildLocalePages(lang) {
         breadcrumbName: info.breadcrumbName,
         legalDoc: info.legalDoc,
         blogIndex: info.blogIndex,
+        papersIndex: info.papersIndex,
       })
       continue
     }

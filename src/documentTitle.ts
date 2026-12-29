@@ -44,6 +44,9 @@ export function applyDocumentTitle(route: RouteLocationNormalized) {
   } else if (route.name === 'blog' || route.name === 'en-blog') {
     title = `${t('nav.blog')} — Tinadec`
     description = t('meta.blogDesc')
+  } else if (route.name === 'papers' || route.name === 'en-papers') {
+    title = `${t('nav.papers')} — Tinadec`
+    description = t('meta.papersDesc')
   } else if (product) {
     title = `${t(`${product.i18nKey}.name`)} — Tinadec`
     description = `${t(`${product.i18nKey}.tagline`)} — ${t(`${product.i18nKey}.stack`)}`

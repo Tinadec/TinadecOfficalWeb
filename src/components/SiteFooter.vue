@@ -34,6 +34,7 @@ const legalPrefix = computed(() => (locale.value === 'en' ? '/en' : ''))
               <li><router-link to="/products/" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.products') }}</router-link></li>
               <li><router-link to="/architecture/" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.architecture') }}</router-link></li>
               <li><router-link :to="`${legalPrefix}/blog/`" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.blog') }}</router-link></li>
+              <li><router-link :to="`${legalPrefix}/papers/`" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.papers') }}</router-link></li>
               <li><router-link to="/download/" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{{ t('nav.download') }}</router-link></li>
               <li><a :href="`${legalPrefix}/blog/rss.xml`" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">RSS</a></li>
               <li><a :href="COMMUNITY_LINKS.denvCloud" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[30px] items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]">denv.lincube.top</a></li>

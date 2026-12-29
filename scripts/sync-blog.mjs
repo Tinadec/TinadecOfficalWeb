@@ -16,8 +16,10 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
@@ -29,6 +31,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const generatedDir = path.join(root, 'src', 'data', 'generated')
 const postsOutDir = path.join(generatedDir, 'posts')
 const mediaBlogDir = path.join(root, 'public', 'media', 'blog')
+const mediaPapersDir = path.join(root, 'public', 'media', 'papers')
 const TARBALL_URL = 'https://codeload.github.com/Tinadec/TinadecBlog/tar.gz/refs/heads/main'
 
 const DEFAULT_META = {
@@ -535,10 +538,94 @@ try {
   writeFileSync(path.join(generatedDir, 'blog-index.json'), JSON.stringify(indexData, null, 2), 'utf8')
   writeFileSync(path.join(generatedDir, 'blog-posts.json'), JSON.stringify(postsByLocale, null, 2), 'utf8')
 
+  // Sync PDF papers from papers/ (+ optional metadata in papers/papers.json)
+  rmSync(mediaPapersDir, { recursive: true, force: true })
+  const srcPapersDir = path.join(source.dir, 'papers')
+  const papersOut = []
+
+  if (existsSync(srcPapersDir)) {
+    const papersMetaPath = path.join(srcPapersDir, 'papers.json')
+    const papersMetaRaw = existsSync(papersMetaPath) ? JSON.parse(readFileSync(papersMetaPath, 'utf8')) : {}
+    const declaredList = Array.isArray(papersMetaRaw.papers) ? papersMetaRaw.papers : []
+    const declaredByFile = new Map()
+    for (const item of declaredList) {
+      if (!item || typeof item.file !== 'string') continue
+      const normalizedFile = item.file.replace(/^\/+/, '').replace(/\\/g, '/')
+      declaredByFile.set(normalizedFile.toLowerCase(), { ...item, file: normalizedFile })
+    }
+
+    const pdfFiles = collectFiles(srcPapersDir).filter((f) => f.rel.toLowerCase().endsWith('.pdf'))
+    if (pdfFiles.length) mkdirSync(mediaPapersDir, { recursive: true })
+
+    for (const pdf of pdfFiles) {
+      const meta = declaredByFile.get(pdf.rel.toLowerCase())
+      if (meta?.draft === true) continue
+
+      const destPath = path.join(mediaPapersDir, pdf.rel)
+      mkdirSync(path.dirname(destPath), { recursive: true })
+      cpSync(pdf.full, destPath)
+
+      const buf = readFileSync(pdf.full)
+      const sha8 = createHash('sha256').update(buf).digest('hex').slice(0, 8)
+      const st = statSync(pdf.full)
+      const baseName = path.basename(pdf.rel, path.extname(pdf.rel))
+      const fallbackTitle = baseName.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || baseName
+      const date = normalizeDate(meta?.date) || st.mtime.toISOString().slice(0, 10)
+      const id = normalizeCategoryKey(meta?.id || baseName) || baseName
+      const encodedRel = pdf.rel.split('/').map(encodeURIComponent).join('/')
+
+      papersOut.push({
+        id,
+        filename: path.basename(pdf.rel),
+        pdfUrl: `/media/papers/${encodedRel}?v=${sha8}`,
+        sizeBytes: buf.length,
+        sha8,
+        date,
+        title: {
+          'zh-CN':
+            typeof meta?.title === 'string'
+              ? meta.title
+              : meta?.title?.['zh-CN'] || meta?.title?.en || fallbackTitle,
+          en:
+            typeof meta?.title === 'string'
+              ? meta.title
+              : meta?.title?.en || meta?.title?.['zh-CN'] || fallbackTitle,
+        },
+        abstract: {
+          'zh-CN':
+            typeof meta?.abstract === 'string'
+              ? meta.abstract
+              : meta?.abstract?.['zh-CN'] || meta?.abstract?.en || '',
+          en:
+            typeof meta?.abstract === 'string'
+              ? meta.abstract
+              : meta?.abstract?.en || meta?.abstract?.['zh-CN'] || '',
+        },
+        authors: Array.isArray(meta?.authors) && meta.authors.length ? meta.authors.map(String) : ['Tinadec'],
+        status: {
+          'zh-CN':
+            typeof meta?.status === 'string'
+              ? meta.status
+              : meta?.status?.['zh-CN'] || meta?.status?.en || '预印本',
+          en:
+            typeof meta?.status === 'string'
+              ? meta.status
+              : meta?.status?.en || meta?.status?.['zh-CN'] || 'Preprint',
+        },
+        tags: Array.isArray(meta?.tags) ? meta.tags.map(String).map((s) => s.trim()).filter(Boolean) : [],
+        featured: meta?.featured === true,
+      })
+    }
+
+    papersOut.sort((a, b) => Number(b.featured) - Number(a.featured) || b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+  }
+
+  writeFileSync(path.join(generatedDir, 'papers.json'), JSON.stringify(papersOut, null, 2), 'utf8')
+
   const zhCount = allPosts.filter((p) => p.lang === 'zh-CN').length
   const enCount = allPosts.filter((p) => p.lang === 'en').length
   console.log(
-    `sync-blog: synced ${allPosts.length} posts (${zhCount} zh-CN + ${enCount} en), ${categories.length} categories, hero=${heroImage || 'none'} from ${source.label}`,
+    `sync-blog: synced ${allPosts.length} posts (${zhCount} zh-CN + ${enCount} en), ${categories.length} categories, ${papersOut.length} PDF papers, hero=${heroImage || 'none'} from ${source.label}`,
   )
 } finally {
   source.cleanup()

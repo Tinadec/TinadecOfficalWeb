@@ -16,10 +16,12 @@ const scrolled = ref(false)
 const mobileOpen = ref(false)
 
 const blogPath = computed(() => (locale.value === 'en' ? '/en/blog/' : '/blog/'))
+const papersPath = computed(() => (locale.value === 'en' ? '/en/papers/' : '/papers/'))
 const navItems = computed(() => [
   { to: '/products/', label: t('nav.products'), match: route.path.startsWith('/products') },
   { to: '/architecture/', label: t('nav.architecture'), match: route.path.startsWith('/architecture') },
   { to: blogPath.value, label: t('nav.blog'), match: route.path.startsWith('/blog') || route.path.startsWith('/en/blog') },
+  { to: papersPath.value, label: t('nav.papers'), match: route.path.startsWith('/papers') || route.path.startsWith('/en/papers') },
   { to: '/download/', label: t('nav.download'), match: route.path.startsWith('/download') },
 ])
 
