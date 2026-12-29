@@ -373,7 +373,6 @@ export default {
     relatedTitle: 'More in this category',
   },
   papers: {
-    eyebrow: 'TINADEC RESEARCH',
     title: 'Papers',
     subtitle: 'Experimental and published PDF technical reports and research papers from Tinadec — ready to read online or download.',
     countLabel: 'Papers',

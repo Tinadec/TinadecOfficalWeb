@@ -100,10 +100,7 @@ onBeforeUnmount(() => {
       <header class="border-b border-[var(--border-muted)] pb-8 sm:pb-10">
         <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div class="min-w-0 max-w-2xl">
-            <span class="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--band-bg)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-              {{ t('papers.eyebrow') }}
-            </span>
-            <h1 class="site-h1 mt-4 text-[clamp(2rem,6.5vw,3.1rem)]">
+            <h1 class="site-h1 text-[clamp(2rem,6.5vw,3.1rem)]">
               {{ t('papers.title') }}
             </h1>
             <p class="mt-3 text-[15px] leading-relaxed text-[var(--text-secondary)] sm:text-[15.5px]">

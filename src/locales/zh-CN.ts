@@ -373,7 +373,6 @@ export default {
     relatedTitle: '同分类推荐',
   },
   papers: {
-    eyebrow: 'TINADEC 研究',
     title: '论文',
     subtitle: '存放 Tinadec 试验性与正式发布的技术报告与论文（PDF 原文），支持在线阅读与直接下载。',
     countLabel: '论文数',
